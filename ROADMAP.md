@@ -60,11 +60,14 @@
 - **Vérifié en local** avec un fournisseur **factice déclaré** (`E2E_FAKE_AI=1`, refusé sur Vercel) : 22 parcours Playwright contre Supabase réel, dont débit de 2 crédits, double envoi payé une seule fois, panne remboursée, solde insuffisant bloqué, publication inaccessible à une autre entreprise.
 - **Vérifié en ligne le 2026-12-08** avec le vrai Claude Sonnet 5.5 sur https://contentassisrant-web.vercel.app (`pnpm --filter web test:e2e:live`) : 5 idées en 13 s pour 0,017 $ ; une publication complète en 6 s pour 0,009 $ (premiers appels, sans réutilisation du cache). Crédits débités correctement.
 
-## Phase 6 — Studio photo
-- Import (upload direct, HEIC), recadrage, formats réseaux (1:1, 4:5, 9:16, 1.91:1), réglages (luminosité, contraste, netteté), amélioration automatique.
-- Ajout de textes et du logo, gabarits aux couleurs de la marque.
-- IA : détourage, retouche par instruction, agrandissement, génération de visuels — original toujours conservé, comparaison avant/après.
-- **Vérification** : tests sur un jeu de vos photos réelles ; choix final du fournisseur image avec vous.
+## Phase 6 — Studio photo 🟡 (partie sans IA terminée ; fonctions IA en attente du compte fal.ai)
+- **Fait** — import multiple (JPEG, PNG, WEBP, **HEIC d'iPhone** converti dans le navigateur), orientation corrigée, réduction à 4 096 px, **métadonnées retirées** (position GPS, appareil) ; photo d'origine toujours conservée, chaque visuel est un nouveau fichier.
+- **Fait** — éditeur : formats 1:1, 4:5, 9:16, 1,91:1 ; cadrage à la souris / au doigt, zoom ; luminosité, contraste, couleurs, netteté ; amélioration automatique (histogramme) ; comparaison avec l'original ; texte (position, taille, police, bandeau / encadré, couleurs de la marque) ; logo (position, taille) ; 4 gabarits aux couleurs de la marque ; reprise d'un visuel enregistré ; téléchargement JPEG pleine résolution.
+- Tout le traitement se fait dans le navigateur : **aucun coût serveur ni service externe** pour cette partie.
+- Base : `media_assets`, `photo_projects`, stockage privé `photos` (15 Mo/fichier, dossier par entreprise) — 12 contrôles SQL d'étanchéité.
+- **Vérifié** : 5 parcours Playwright contre Supabase réel (import JPEG avec position GPS → retirée, HEIC → JPEG, fichier non-image refusé, visuel 9:16 avec gabarit / texte / logo, modification qui remplace l'ancien rendu, étanchéité entre entreprises jusqu'aux fichiers).
+- **À faire** — IA (détourage, retouche par instruction, agrandissement, génération) via fal.ai, avec crédits ; tests sur un jeu de vos photos réelles.
+- Les fichiers mis à la corbeille restent stockés ; leur purge automatique est prévue en Phase 10.
 
 ## Phase 7 — Studio vidéo
 - Worker Docker FFmpeg (file de jobs, progression temps réel, relances, nettoyage).

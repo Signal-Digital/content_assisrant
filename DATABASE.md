@@ -264,6 +264,8 @@ erDiagram
 
 ### 3.5 Médias et studios
 
+> **Implémenté en Phase 6** (`20261210120000_media.sql`) : `media_assets` (images ; `bucket` = `photos`, chemin `{organization_id}/{uuid}.{ext}` et vignette `{organization_id}/thumbs/{uuid}.jpg` dans `metadata.thumb_path` ; origine `upload` / `edit` créée par les membres, `ai` et `ai_generated` réservés au serveur ; formats JPEG/PNG/WEBP, 15 Mo max) et `photo_projects` (état d'édition en JSON : format, cadrage, retouches, texte, logo, gabarit). Fichiers liés obligatoirement de la même entreprise. Pas de suppression définitive côté client. `checksum_sha256`, `duration_seconds`, `expires_at` et `processing_status` viendront avec la vidéo (Phase 7).
+
 **`media_assets`** — tout fichier stocké
 | Colonne | Type | Notes |
 |---|---|---|

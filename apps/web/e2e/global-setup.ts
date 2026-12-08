@@ -1,4 +1,4 @@
-import { completeOnboarding, createTestUser, deleteTestUsers, seedDashboardData, seedGeneratorAccount } from "./supabase-admin";
+import { completeOnboarding, createTestUser, deleteTestUsers, seedDashboardData, seedGeneratorAccount, seedStudioAccount } from "./supabase-admin";
 
 export default async function globalSetup() {
   await deleteTestUsers();
@@ -12,4 +12,6 @@ export default async function globalSetup() {
   const gaston = await createTestUser("gaston", { full_name: "Gaston Lefèvre", company_name: "Pâtisserie Gaston" });
   // 7 crédits : idées (2) + idées en double envoi (2, payé une fois) + échec remboursé (0) + publication (3) = 0.
   await seedGeneratorAccount(gaston.email, 7);
+  const pauline = await createTestUser("pauline", { full_name: "Pauline Roux", company_name: "Fleurs Pauline" });
+  await seedStudioAccount(pauline.email);
 }

@@ -45,7 +45,7 @@ export async function deleteTestUsers() {
   // Logos des entreprises de test (la suppression SQL directe est bloquée par défaut).
   await sql(`
     set local storage.allow_delete_query = 'true';
-    delete from storage.objects where bucket_id = 'brand' and (storage.foldername(name))[1] in (
+    delete from storage.objects where bucket_id in ('brand', 'photos') and (storage.foldername(name))[1] in (
       select o.id::text from public.organizations o join auth.users u on u.id = o.created_by
       where u.email like '%@${E2E_DOMAIN}');
     delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
@@ -142,4 +142,33 @@ export async function latestPostId(email: string) {
     select p.id from public.posts p join public.organizations o on o.id = p.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} order by p.created_at desc limit 1`);
   return rows[0]?.id;
+}
+
+/** Compte du Studio photo : profil terminé, couleurs de marque définies. */
+export async function seedStudioAccount(email: string) {
+  await sql(`
+    update public.brand_profiles set business_name = 'Fleurs Pauline', sector = 'Fleuriste',
+      colors = '{"primary":"#7a1f3d","secondary":"#f7efe6","accent":"#e0a030"}', onboarding_completed_at = now()
+    where organization_id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+                             where u.email = ${lit(email)});`);
+}
+
+export type MediaRow = {
+  id: string; origin: string; storage_path: string; mime_type: string; width: number; height: number;
+  parent_asset_id: string | null; deleted_at: string | null; original_filename: string | null; organization_id: string;
+};
+
+export async function mediaOf(email: string) {
+  return sql<MediaRow>(`
+    select m.id, m.origin, m.storage_path, m.mime_type, m.width, m.height, m.parent_asset_id, m.deleted_at,
+      m.original_filename, m.organization_id
+    from public.media_assets m join public.organizations o on o.id = m.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} order by m.created_at`);
+}
+
+export async function projectsOf(email: string) {
+  return sql<{ id: string; aspect_ratio: string; output_asset_id: string; title: string; template_key: string | null }>(`
+    select p.id, p.aspect_ratio, p.output_asset_id, p.title, p.template_key
+    from public.photo_projects p join public.organizations o on o.id = p.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and p.deleted_at is null`);
 }

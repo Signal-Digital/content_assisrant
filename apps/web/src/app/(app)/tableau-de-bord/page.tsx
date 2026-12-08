@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/layout/page-header";
 import { QueryToast } from "@/components/layout/query-toast";
-import { navigation } from "@/config/navigation";
+import { isAvailable, navigation } from "@/config/navigation";
 import { canEditOrganization, requireUser } from "@/lib/auth";
 import { brandCompletion, getBrandProfile } from "@/features/brand/queries";
 import { getDashboardData } from "@/features/dashboard/queries";
@@ -166,7 +166,7 @@ export default async function DashboardPage() {
                       <span className="flex size-10 items-center justify-center rounded-xl bg-turquoise-soft text-turquoise-strong">
                         <item.icon className="size-5" aria-hidden />
                       </span>
-                      {item.phase > 5 ? <Badge variant="outline">Bientôt</Badge> : <Badge variant="secondary">Disponible</Badge>}
+                      {isAvailable(item) ? <Badge variant="secondary">Disponible</Badge> : <Badge variant="outline">Bientôt</Badge>}
                     </div>
                     <CardTitle className="flex items-center gap-1">
                       {item.title}

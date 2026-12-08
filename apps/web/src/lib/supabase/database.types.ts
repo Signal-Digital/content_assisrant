@@ -482,6 +482,89 @@ export type Database = {
           },
         ]
       }
+      media_assets: {
+        Row: {
+          ai_generated: boolean
+          bucket: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          height: number | null
+          id: string
+          kind: Database["public"]["Enums"]["media_kind"]
+          metadata: NonNullable<Json>
+          mime_type: string
+          organization_id: string
+          origin: Database["public"]["Enums"]["media_origin"]
+          original_filename: string | null
+          parent_asset_id: string | null
+          size_bytes: number
+          storage_path: string
+          width: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          ai_generated?: boolean
+          bucket?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          height?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["media_kind"]
+          metadata?: NonNullable<Json>
+          mime_type: string
+          organization_id: string
+          origin?: Database["public"]["Enums"]["media_origin"]
+          original_filename?: string | null
+          parent_asset_id?: string | null
+          size_bytes: number
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          ai_generated?: boolean
+          bucket?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          height?: number | null
+          id?: string
+          kind?: Database["public"]["Enums"]["media_kind"]
+          metadata?: NonNullable<Json>
+          mime_type?: string
+          organization_id?: string
+          origin?: Database["public"]["Enums"]["media_origin"]
+          original_filename?: string | null
+          parent_asset_id?: string | null
+          size_bytes?: number
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_assets_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_assets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_assets_parent_asset_id_fkey"
+            columns: ["parent_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -561,6 +644,81 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      photo_projects: {
+        Row: {
+          aspect_ratio: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          edit_state: NonNullable<Json>
+          id: string
+          organization_id: string
+          output_asset_id: string | null
+          source_asset_id: string
+          template_key: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aspect_ratio: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          edit_state?: NonNullable<Json>
+          id?: string
+          organization_id: string
+          output_asset_id?: string | null
+          source_asset_id: string
+          template_key?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          aspect_ratio?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          edit_state?: NonNullable<Json>
+          id?: string
+          organization_id?: string
+          output_asset_id?: string | null
+          source_asset_id?: string
+          template_key?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photo_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_projects_output_asset_id_fkey"
+            columns: ["output_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photo_projects_source_asset_id_fkey"
+            columns: ["source_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       plans: {
         Row: {
@@ -918,6 +1076,8 @@ export type Database = {
         | "adjustment"
         | "expiry"
       idea_status: "new" | "saved" | "used" | "archived"
+      media_kind: "image" | "video" | "audio"
+      media_origin: "upload" | "edit" | "ai"
       org_role: "owner" | "admin" | "member"
       org_status: "active" | "suspended" | "pending_deletion" | "deleted"
       platform_role: "user" | "support" | "admin"
@@ -1081,6 +1241,8 @@ export const Constants = {
         "expiry",
       ],
       idea_status: ["new", "saved", "used", "archived"],
+      media_kind: ["image", "video", "audio"],
+      media_origin: ["upload", "edit", "ai"],
       org_role: ["owner", "admin", "member"],
       org_status: ["active", "suspended", "pending_deletion", "deleted"],
       platform_role: ["user", "support", "admin"],

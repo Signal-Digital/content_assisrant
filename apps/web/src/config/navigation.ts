@@ -22,6 +22,10 @@ export type NavItem = {
 
 export type NavGroup = { label: string; items: NavItem[] };
 
+/** Dernière phase de développement livrée : les modules des phases suivantes sont « Bientôt ». */
+export const DELIVERED_PHASE = 6;
+export const isAvailable = (item: NavItem) => item.phase <= DELIVERED_PHASE;
+
 export const navigation: NavGroup[] = [
   {
     label: "Créer",
