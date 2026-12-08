@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_WEBHOOK_SECRET } from "./e2e/stripe-events";
+import { E2E_CRON_SECRET, E2E_WEBHOOK_SECRET } from "./e2e/stripe-events";
 
 /**
  * Tests de bout en bout contre le projet Supabase de RECETTE (jamais la production).
@@ -14,6 +14,10 @@ try {
 const PORT = 3100;
 /** Site en ligne à tester (vrais appels à Claude) : E2E_BASE_URL=https://… pnpm test:e2e:live */
 const LIVE_URL = process.env.E2E_BASE_URL;
+// Sécurité : l'application testée en local ne doit jamais être branchée sur la base du site en ligne.
+if (!LIVE_URL && process.env.NEXT_PUBLIC_SUPABASE_URL?.includes("vmaezubwrctcxmeznfgb")) {
+  throw new Error("Sécurité : .env.local pointe vers la base du site en ligne. Les tests utilisent « brio-tests ».");
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -40,7 +44,7 @@ export default defineConfig({
     command: `pnpm start -p ${PORT}`,
     // Fournisseur IA factice déclaré (aucun appel payant) : voir src/lib/ai.ts.
     // Webhooks Stripe : événements signés localement avec ce secret de test (aucun appel à Stripe).
-    env: { ...(process.env as Record<string, string>), E2E_FAKE_AI: "1", STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET },
+    env: { ...(process.env as Record<string, string>), E2E_FAKE_AI: "1", STRIPE_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET, CRON_SECRET: E2E_CRON_SECRET },
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: true,
     timeout: 60_000,

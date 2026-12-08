@@ -84,4 +84,10 @@ export default async function globalSetup() {
     company_name: "Crêperie Cyril",
   });
   await seedGeneratorAccount(cyril.email, 10);
+  // RGPD : Rita exporte puis supprime son compte et son entreprise.
+  const rita = await createTestUser("rita", {
+    full_name: "Rita Morel",
+    company_name: "Boulangerie Rita",
+  });
+  await seedStudioAccount(rita.email);
 }

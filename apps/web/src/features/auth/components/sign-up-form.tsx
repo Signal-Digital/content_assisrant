@@ -34,7 +34,15 @@ export function SignUpForm() {
         <div className="flex items-start gap-2">
           <Checkbox id="acceptTerms" name="acceptTerms" value="on" aria-invalid={fe.acceptTerms ? true : undefined} className="mt-0.5" />
           <Label htmlFor="acceptTerms" className="text-sm font-normal leading-snug">
-            J&apos;accepte les conditions d&apos;utilisation et la politique de confidentialité.
+            J&apos;accepte les{" "}
+            <Link href="/conditions" target="_blank" className="underline underline-offset-4">
+              conditions générales
+            </Link>{" "}
+            et la{" "}
+            <Link href="/confidentialite" target="_blank" className="underline underline-offset-4">
+              politique de confidentialité
+            </Link>
+            .
           </Label>
         </div>
         {fe.acceptTerms && (

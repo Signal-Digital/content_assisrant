@@ -1,9 +1,21 @@
 /**
- * Accès « administrateur » à la base de RECETTE via l'API de gestion Supabase,
+ * Accès « administrateur » à la base de TEST via l'API de gestion Supabase,
  * uniquement pour créer/supprimer les comptes de test.
+ *
+ * Les tests locaux tournent sur le projet « brio-tests », jamais sur la base du site
+ * en ligne. Seuls les tests en ligne (E2E_BASE_URL, fichiers live-*.spec.ts) visent
+ * le site en ligne : ils y créent des comptes temporaires puis les suppriment.
  */
+export const TEST_PROJECT_REF = "jnerbgkqutlhcxgcdoqh";
+export const LIVE_PROJECT_REF = "vmaezubwrctcxmeznfgb";
+const live = Boolean(process.env.E2E_BASE_URL);
 const PROJECT_REF =
-  process.env.E2E_SUPABASE_PROJECT_REF ?? "vmaezubwrctcxmeznfgb";
+  process.env.E2E_SUPABASE_PROJECT_REF ?? (live ? LIVE_PROJECT_REF : TEST_PROJECT_REF);
+if (!live && PROJECT_REF === LIVE_PROJECT_REF) {
+  throw new Error(
+    "Sécurité : les tests locaux ne doivent jamais utiliser la base du site en ligne.",
+  );
+}
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
 
 export const E2E_DOMAIN = "e2e.content-assistant.test";

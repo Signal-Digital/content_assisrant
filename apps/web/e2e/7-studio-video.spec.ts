@@ -10,7 +10,7 @@ import { generatorState, videoAssetsOf, videoProjectsOf } from "./supabase-admin
  * Studio vidéo : montage et export MP4 réalisés dans le navigateur (WebCodecs),
  * sous-titres avec le fournisseur de transcription FACTICE déclaré (E2E_FAKE_AI=1).
  */
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://vmaezubwrctcxmeznfgb.supabase.co";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://jnerbgkqutlhcxgcdoqh.supabase.co";
 const PUBLISHABLE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 const SECRET = process.env.SUPABASE_SECRET_KEY ?? "";
 const fixture = (name: string) => path.join(__dirname, "fixtures", name);

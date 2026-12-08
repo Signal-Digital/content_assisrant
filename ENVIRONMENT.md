@@ -32,7 +32,7 @@
 | `STRIPE_SECRET_KEY` | **OUI** | 8 | Paiements |
 | `STRIPE_WEBHOOK_SECRET` | **OUI** | 8 | Vérification des webhooks |
 | ~~`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`~~ | — | 8 | **Inutile** : le paiement se fait sur la page hébergée par Stripe (Checkout) |
-| `CRON_SECRET` | **OUI** | 5/8 | Protection des tâches planifiées |
+| `CRON_SECRET` | **OUI** | 10 | Vidage nocturne de la corbeille (Vercel Cron, `/api/cron/purge`) : 24 caractères minimum, type Secret, Production |
 
 ### Worker média
 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FAL_KEY` / `OPENAI_API_KEY`, `SENTRY_DSN`, `WORKER_CONCURRENCY`, `WORKER_ID`.
@@ -90,3 +90,14 @@ Je vous guiderai pas à pas au début de chaque phase concernée. Vue d'ensemble
 
 ## 5. Outils de l'environnement de développement
 - Node.js 22, pnpm, Supabase CLI, Stripe CLI, FFmpeg 6+, Docker (worker), Playwright (tests navigateur).
+
+## Base de test (Phase 10)
+- Les tests automatiques et le développement local utilisent le projet Supabase **`brio-tests`** (`jnerbgkqutlhcxgcdoqh`), jamais celui du site en ligne (`vmaezubwrctcxmeznfgb`). `apps/web/.env.local` pointe vers `brio-tests` ; les tests refusent de démarrer s'ils détectent la base du site en ligne.
+- Seuls les tests en ligne (`E2E_BASE_URL=https://www.getbrio.fr`, fichiers `live-*.spec.ts`) visent le site en ligne : ils y créent des comptes temporaires puis les suppriment.
+- Toute migration est appliquée d'abord à `brio-tests`, testée, puis au site en ligne : `python3 supabase/scripts/apply-remote.py <ref>`.
+
+## Sauvegarde nocturne (GitHub Actions, `.github/workflows/backup.yml`)
+Secrets du dépôt GitHub (Settings → Secrets and variables → Actions) :
+- `SUPABASE_DB_URL` : adresse « Session pooler » du projet en ligne, avec le mot de passe de la base.
+- `BACKUP_PASSPHRASE` : phrase de chiffrement des sauvegardes (à conserver aussi hors de GitHub).
+Chaque nuit : copie de la base, restauration réelle dans une base vide avec comparaison du nombre de lignes, copie chiffrée gardée 30 jours. La connexion quotidienne empêche la mise en pause du projet gratuit. Les fichiers du stockage ne sont pas inclus.

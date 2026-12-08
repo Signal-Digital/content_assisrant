@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { LegalFooterLinks } from "@/components/legal/legal-ui";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -21,6 +22,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <BrandLogo />
         </Link>
         <div className="w-full max-w-sm">{children}</div>
+        <LegalFooterLinks className="mt-10 text-xs text-muted-foreground" />
       </main>
     </div>
   );

@@ -7,7 +7,7 @@ import { FormField, fieldA11y } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { PasswordInput } from "@/features/auth/components/password-input";
-import { changePasswordAction, updateProfileAction } from "../actions";
+import { changePasswordAction, deleteAccountAction, updateProfileAction } from "../actions";
 
 export function ProfileForm({ fullName, email }: { fullName: string; email: string }) {
   const [state, action] = useActionState(updateProfileAction, {});
@@ -57,6 +57,35 @@ export function ChangePasswordForm() {
       </div>
       <div className="flex justify-end">
         <SubmitButton pendingLabel="Modification…">Modifier le mot de passe</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+export function DeleteAccountForm({ ownsCompany }: { ownsCompany: boolean }) {
+  const [state, action] = useActionState(deleteAccountAction, {});
+  const fe = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="space-y-4" noValidate data-testid="form-suppression-compte">
+      <FormMessage error={state.error} />
+      <p className="text-sm text-muted-foreground">
+        {ownsCompany
+          ? "Votre compte et toute votre entreprise seront supprimés immédiatement : abonnement arrêté, crédits perdus, idées, publications, photos, vidéos et logo effacés. Pensez à télécharger vos données avant."
+          : "Votre compte sera supprimé immédiatement."}{" "}
+        Cette action est définitive. Vos factures restent consultables chez Stripe, comme la loi l&apos;exige.
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="delete-password" label="Mot de passe" errors={fe.password}>
+          <PasswordInput {...fieldA11y("password", fe.password)} id="delete-password" autoComplete="current-password" />
+        </FormField>
+        <FormField id="delete-confirmation" label="Tapez SUPPRIMER pour confirmer" errors={fe.confirmation}>
+          <Input {...fieldA11y("confirmation", fe.confirmation)} id="delete-confirmation" autoComplete="off" />
+        </FormField>
+      </div>
+      <div className="flex justify-end">
+        <SubmitButton variant="destructive" pendingLabel="Suppression…">
+          Supprimer définitivement mon compte
+        </SubmitButton>
       </div>
     </form>
   );

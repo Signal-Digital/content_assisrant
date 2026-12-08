@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireStaff } from "@/features/admin/auth";
-import { getAiCosts, getOverview } from "@/features/admin/queries";
+import { STORAGE_LIMITS, getAiCosts, getOverview, getStorageUsage } from "@/features/admin/queries";
 import {
   AdminNotice,
   AdminTabs,
@@ -23,7 +23,9 @@ export default async function AdminHome({
 }) {
   const user = await requireStaff();
   const params = await searchParams;
-  const [o, costs] = await Promise.all([getOverview(), getAiCosts(30)]);
+  const [o, costs, storage] = await Promise.all([getOverview(), getAiCosts(30), getStorageUsage()]);
+  const mb = (b: number) => `${nf(Math.round(b / 1024 ** 2))} Mo`;
+  const storageAlert = storage.filesRatio >= 0.8 || storage.databaseRatio >= 0.8;
   const costEurCents = Math.round(o.ai_cost_usd_30d * o.usd_to_eur_rate * 100);
   const margin = o.mrr_cents - costEurCents;
   const byProvider = new Map<string, number>();
@@ -48,6 +50,13 @@ export default async function AdminHome({
         }
       />
 
+      {storageAlert && (
+        <p role="alert" data-testid="alerte-stockage" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          L&apos;espace de l&apos;offre gratuite Supabase est utilisé à plus de 80 % (fichiers{" "}
+          {nf(Math.round(storage.filesRatio * 100))} %, base {nf(Math.round(storage.databaseRatio * 100))} %). Passez à
+          l&apos;offre Supabase Pro avant d&apos;atteindre la limite : au-delà, les clients ne pourraient plus importer de fichiers.
+        </p>
+      )}
       <section
         aria-label="Chiffres clés"
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
@@ -91,6 +100,12 @@ export default async function AdminHome({
           label="Coût IA (30 j)"
           value={usd(o.ai_cost_usd_30d)}
           hint={`${nf(o.generations_30d)} appels · ${nf(o.failed_30d)} échec(s)`}
+        />
+        <Kpi
+          testId="kpi-stockage"
+          label="Espace utilisé"
+          value={`${nf(Math.round(storage.filesRatio * 100))} %`}
+          hint={`Fichiers ${mb(storage.files)} / ${mb(STORAGE_LIMITS.files)} · base ${mb(storage.database)} / ${mb(STORAGE_LIMITS.database)}`}
         />
         <Kpi
           label="Crédits consommés (30 j)"

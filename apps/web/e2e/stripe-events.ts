@@ -1,6 +1,8 @@
 import Stripe from "stripe";
 
 /** Secret de signature des webhooks pour les tests locaux (jamais un vrai secret). */
+/** Secret des tâches planifiées pour les tests locaux (la vraie valeur est sur Vercel). */
+export const E2E_CRON_SECRET = "e2e-cron-secret-local-uniquement-0123456789";
 export const E2E_WEBHOOK_SECRET = "whsec_e2e_brio_signature_locale";
 
 let seq = 0;

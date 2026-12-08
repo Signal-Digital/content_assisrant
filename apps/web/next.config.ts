@@ -31,9 +31,7 @@ const contentSecurityPolicy = [
 
 // En-têtes de sécurité appliqués à toutes les réponses.
 const securityHeaders = [
-  // Mode observation (rien n'est bloqué) tant que toute la suite de tests n'est pas repassée
-  // avec la politique active ; passage en « Content-Security-Policy » ensuite.
-  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },

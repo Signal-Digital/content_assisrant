@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -53,4 +54,44 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
   }
   logger.info({ userId: user.id }, "account.password_changed");
   return { success: "Votre mot de passe a été modifié." };
+}
+
+const deleteAccountSchema = z.object({
+  password: z.string().min(1, "Saisissez votre mot de passe."),
+  confirmation: z
+    .string()
+    .trim()
+    .refine((v) => v.toUpperCase() === "SUPPRIMER", "Tapez SUPPRIMER pour confirmer."),
+});
+
+/** Droit à l'effacement (RGPD, art. 17) : suppression immédiate et définitive. */
+export async function deleteAccountAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const parsed = deleteAccountSchema.safeParse({
+    password: formData.get("password") ?? "",
+    confirmation: formData.get("confirmation") ?? "",
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error) };
+
+  const { deleteAccount, deletionBlocker } = await import("./gdpr");
+  const blocked = await deletionBlocker(user);
+  if (blocked) return { error: blocked.reason };
+
+  const supabase = await createClient();
+  const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: parsed.data.password });
+  if (verifyError) return { fieldErrors: { password: ["Mot de passe incorrect."] } };
+
+  try {
+    await deleteAccount(user);
+  } catch (err) {
+    logger.error({ err, userId: user.id }, "gdpr.delete_failed");
+    return {
+      error:
+        (err as Error).message === "stripe_not_configured"
+          ? "Votre abonnement n'a pas pu être arrêté automatiquement. Contactez-nous : rien n'a été supprimé."
+          : "La suppression n'a pas pu aller jusqu'au bout. Contactez-nous pour la terminer.",
+    };
+  }
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  redirect("/compte-supprime");
 }

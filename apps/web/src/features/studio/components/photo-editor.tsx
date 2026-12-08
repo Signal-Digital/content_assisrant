@@ -56,13 +56,16 @@ export function PhotoEditor(props: Props) {
 
   useEffect(() => {
     let alive = true;
-    loadImage(props.sourceUrl)
-      .then((img) => alive && setPhoto(img))
+    // L'éditeur ne s'affiche qu'une fois le logo chargé (ou en échec) : un gabarit choisi
+    // tout de suite inclut ainsi bien le logo.
+    const logoReady = brand.logoUrl ? loadImage(brand.logoUrl).catch(() => null) : Promise.resolve(null);
+    Promise.all([loadImage(props.sourceUrl), logoReady])
+      .then(([img, logoImg]) => {
+        if (!alive) return;
+        setLogo(logoImg);
+        setPhoto(img);
+      })
       .catch(() => alive && setLoadError("La photo n'a pas pu être chargée. Rechargez la page."));
-    if (brand.logoUrl)
-      loadImage(brand.logoUrl)
-        .then((img) => alive && setLogo(img))
-        .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -257,6 +260,7 @@ export function PhotoEditor(props: Props) {
               <button
                 key={t.key}
                 type="button"
+                disabled={!photo}
                 aria-pressed={state.template === t.key}
                 onClick={() => setState((s) => applyTemplate(s, t.key as TemplateKey, brand.colors, !!logo))}
                 className={cn(

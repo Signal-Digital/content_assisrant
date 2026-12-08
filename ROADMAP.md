@@ -108,11 +108,22 @@
 - **Vérifié en ligne le 2026-12-08** : premier compte administrateur activé sur www.getbrio.fr avec une vraie application d'authentification (double authentification validée, session sécurisée confirmée en base).
 - **Non fait volontairement** : le choix du modèle Claude par action reste en lecture seule dans l'admin, car un changement de modèle ne peut pas être testé ici sans clé Anthropic ; il se fait en base par l'équipe technique après un test réel.
 
-## Phase 10 — Tests, sécurité, mise en production
+## Phase 10 — Tests, sécurité, mise en production (en cours)
 - Revue de sécurité complète, tests de charge légers, revue RLS, dépendances à jour.
 - Export / suppression RGPD, purge automatique, sauvegardes externes testées (restauration réelle).
-- Environnement de production économique (serveur UE avec Docker pour le site et le worker, Supabase — Pro dès le premier client payant —, domaine, Stripe live), monitoring et alertes.
-- Pages légales (fournies/validées par vous), checklist de lancement.
+- Environnement de production économique, monitoring et alertes.
+- Pages légales (fournies/validées par vous), checklist de lancement (`LAUNCH_CHECKLIST.md`).
+
+**Fait et vérifié (2026-12-08)**
+- **Base de test séparée** `brio-tests` : tous les tests y tournent ; garde-fou qui refuse la base du site en ligne. Cause : une offre de test était apparue dans l'administration réelle (corrigé avec votre accord, offres de test retirées).
+- **Sécurité** : aucune faille connue dans les dépendances ; politique de sécurité du contenu (CSP) active, en-tête COOP ; revue des fonctions de la base (chemin figé, appel réservé au serveur) ; conseiller Supabase traité. Import des photos iPhone passé sur la version de la bibliothèque compatible CSP. Correction d'un défaut réel : un gabarit choisi avant le chargement du logo l'omettait.
+- **RGPD** : « Télécharger mes données » (fichier complet, liens vers les fichiers valables 7 jours), « Supprimer mon compte » (mot de passe + SUPPRIMER ; abonnement Stripe arrêté, fichiers, entreprise et compte effacés), registre des demandes sans e-mail en clair, corbeille vidée automatiquement après 30 jours. Migration 012 — 9 contrôles SQL ; 5 parcours Playwright.
+- **Pages légales** : mentions légales, conditions générales, confidentialité et cookies, rédigées d'après le fonctionnement réel ; liens sur l'accueil, l'inscription et la connexion, et dans le portail Stripe. Vos informations (SIRET, adresse…) restent à compléter dans `apps/web/src/config/legal.ts`.
+- **Alerte d'espace** dans l'administration (offre gratuite : 1 Go de fichiers, 500 Mo de base).
+- Toute la suite repasse : 56 parcours Playwright, tests SQL et unitaires.
+
+**Écrit, en attente de vos accès** : sauvegarde nocturne chiffrée avec restauration testée (secrets GitHub), vidage de la corbeille (`CRON_SECRET` sur Vercel).
+**À faire** : captcha Turnstile, e-mails Resend en français, Stripe en mode réel, suivi des erreurs.
 
 ---
 

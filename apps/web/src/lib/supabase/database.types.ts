@@ -489,6 +489,51 @@ export type Database = {
           },
         ]
       }
+      data_requests: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          details: NonNullable<Json>
+          email_hash: string | null
+          id: string
+          organization_id: string | null
+          status: string
+          type: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          email_hash?: string | null
+          id?: string
+          organization_id?: string | null
+          status?: string
+          type: string
+          user_id?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          email_hash?: string | null
+          id?: string
+          organization_id?: string | null
+          status?: string
+          type?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "data_requests_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           ai_generated: boolean
@@ -1222,6 +1267,14 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_storage_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bucket: string
+          bytes: number
+          files: number
+        }[]
+      }
       admin_user_by_email: { Args: { p_email: string }; Returns: string }
       ai_recent_generations: {
         Args: { p_org: string; p_user: string }
@@ -1296,6 +1349,16 @@ export type Database = {
       is_org_active: { Args: { org: string }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      media_purge_candidates: {
+        Args: { p_days?: number; p_limit?: number }
+        Returns: {
+          bucket: string
+          id: string
+          organization_id: string
+          storage_path: string
+          thumbnail_path: string
+        }[]
+      }
       organization_refresh_access: {
         Args: { p_org: string }
         Returns: Database["public"]["Enums"]["access_mode"]

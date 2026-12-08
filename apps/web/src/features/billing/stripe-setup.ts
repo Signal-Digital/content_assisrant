@@ -143,10 +143,15 @@ export async function ensurePortalConfiguration(
   const stripe = getStripe();
   const admin = createAdminClient();
   const livemode = !(process.env.STRIPE_SECRET_KEY ?? "").includes("_test_");
-  const signature = plans
-    .map((p) => `${p.productId}:${p.priceId}`)
-    .sort()
-    .join(",");
+  const site = publicEnv().NEXT_PUBLIC_SITE_URL;
+  // Liens vers les pages légales (seulement sur une vraie adresse https).
+  const legalLinks = site.startsWith("https://")
+    ? { privacy_policy_url: `${site}/confidentialite`, terms_of_service_url: `${site}/conditions` }
+    : {};
+  const signature = [
+    ...plans.map((p) => `${p.productId}:${p.priceId}`).sort(),
+    `legal:${Object.values(legalLinks).join("|")}`,
+  ].join(",");
 
   const { data } = await admin
     .from("platform_settings")
@@ -162,9 +167,8 @@ export async function ensurePortalConfiguration(
 
   const params: Stripe.BillingPortal.ConfigurationCreateParams = {
     name: "Brio",
-    // Liens vers les pages légales à ajouter en Phase 10 (pages pas encore en ligne).
-    business_profile: { headline: "Gérez votre abonnement Brio" },
-    default_return_url: `${publicEnv().NEXT_PUBLIC_SITE_URL}/abonnement`,
+    business_profile: { headline: "Gérez votre abonnement Brio", ...legalLinks },
+    default_return_url: `${site}/abonnement`,
     features: {
       customer_update: {
         enabled: true,

@@ -331,6 +331,8 @@ Le corps de l'événement n'est **pas** conservé (données personnelles : nom, 
 
 > **Implémenté en Phase 9** (`20261213090000_admin.sql`, `20261213100000_admin_lookup.sql`) : les réglages sont dans `platform_settings` (clé, valeur, auteur, date ; `signup_bonus_credits`, `usd_to_eur_rate`, `stripe_portal_configuration`). `is_platform_admin()` exige désormais une session en double authentification (`aal2`). Fonctions réservées au serveur (`service_role`) : `credits_adjust` (± avec motif, solde jamais négatif), `admin_overview`, `admin_ai_costs`, `admin_organizations`, `admin_organization_members`, `admin_staff`, `admin_user_by_email`. Les actions d'administration écrivent dans `audit_logs` (`credits.adjust`, `organization.suspend`, `plan.update`, `operation_cost.update`, `setting.update`, `platform_role.update`…). `data_requests` arrive en Phase 10. 18 contrôles SQL (`010_admin.test.sql`).
 
+> **Implémenté en Phase 10** (`20261214090000_gdpr.sql`) : `data_requests` (export / suppression, empreinte de l'e-mail seulement, réservé au serveur) ; grand livre toujours en ajout seul, sauf l'effacement de l'auteur d'une écriture quand son compte est supprimé ; `media_purge_candidates` (corbeille de plus de 30 jours, hors fichiers encore utilisés par un visuel) ; `admin_storage_usage` (espace utilisé par espace de stockage et taille de la base) ; `rls_auto_enable` fermée aux visiteurs et aux clients. 9 contrôles SQL (`011_gdpr.test.sql`).
+
 **Prévu pour plus tard (non créé au MVP)** : `social_accounts` (jetons OAuth chiffrés), `publication_schedules`, `post_metrics`, `invitations`.
 
 ---

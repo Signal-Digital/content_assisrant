@@ -22,7 +22,7 @@ export async function preparePhoto(file: File): Promise<{ full: Blob; thumb: Blo
   let bitmap: ImageBitmap;
   try {
     if (heic) {
-      const { heicTo } = await import("heic-to/next");
+      const { heicTo } = await import("heic-to/csp");
       bitmap = await heicTo({ blob: file, type: "bitmap" });
     } else {
       bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });

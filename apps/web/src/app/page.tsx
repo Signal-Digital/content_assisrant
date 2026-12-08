@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Clapperboard, ImageIcon, Lightbulb, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { LegalFooterLinks } from "@/components/legal/legal-ui";
 
 const features = [
   { icon: Lightbulb, title: "Des idées sur mesure", text: "Des propositions adaptées à votre activité et à chaque réseau." },
@@ -54,8 +55,8 @@ export default function HomePage() {
         </ul>
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-sm text-white/50">
-        Version de développement — service en cours de construction.
+      <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-sm text-white/60">
+        <LegalFooterLinks />
       </footer>
     </div>
   );

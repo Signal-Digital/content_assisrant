@@ -1,0 +1,116 @@
+name: Sauvegarde nocturne
+
+# Chaque nuit : copie chiffrée de la base du site en ligne, conservée 30 jours,
+# puis restauration réelle dans une base vide pour prouver que la copie est utilisable.
+# La connexion quotidienne empêche aussi la mise en pause du projet Supabase gratuit.
+#
+# Secrets GitHub requis (Settings → Secrets and variables → Actions) :
+#   SUPABASE_DB_URL    adresse de connexion « Session pooler » du projet en ligne (avec mot de passe)
+#   BACKUP_PASSPHRASE  phrase secrète de chiffrement (à conserver aussi hors de GitHub)
+on:
+  schedule:
+    - cron: "17 2 * * *" # 02:17 UTC, soit 03:17 ou 04:17 à Paris
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Sauvegarde, restauration testée
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      restore:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SOURCE: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      RESTORE: postgresql://postgres:postgres@localhost:5432/postgres
+      # Tables dont le nombre de lignes est comparé après restauration.
+      CHECKED_TABLES: >-
+        auth.users public.profiles public.organizations public.organization_members
+        public.brand_profiles public.subscriptions public.credit_transactions public.plans
+        public.ideas public.posts public.media_assets public.ai_generations public.audit_logs
+    steps:
+      - name: Vérifier la configuration
+        run: |
+          if [ -z "$SOURCE" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::error::Secrets SUPABASE_DB_URL et BACKUP_PASSPHRASE manquants."
+            exit 1
+          fi
+
+      - name: Installer les outils PostgreSQL 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Compter les lignes (base en ligne)
+        run: |
+          for t in $CHECKED_TABLES; do
+            echo "$t $(psql "$SOURCE" -Atc "select count(*) from $t")"
+          done | tee counts-source.txt
+
+      - name: Copier la base
+        run: |
+          pg_dump "$SOURCE" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage --schema=supabase_migrations \
+            --file=brio.dump
+          ls -lh brio.dump
+
+      - name: Restaurer dans une base vide
+        run: |
+          # Rôles et extensions propres à Supabase, attendus par le schéma.
+          psql "$RESTORE" -v ON_ERROR_STOP=1 -q <<'SQL'
+          do $$ declare r text; begin
+            foreach r in array array['anon','authenticated','service_role','supabase_auth_admin',
+              'supabase_storage_admin','supabase_admin','authenticator','dashboard_user'] loop
+              if not exists (select 1 from pg_roles where rolname = r) then execute format('create role %I', r); end if;
+            end loop; end $$;
+          create schema if not exists extensions;
+          create extension if not exists pgcrypto with schema extensions;
+          create extension if not exists "uuid-ossp" with schema extensions;
+          SQL
+          # Les objets liés à des extensions absentes (pg_cron, Vault…) peuvent échouer :
+          # ce qui compte est que toutes les données soient là (étape suivante).
+          pg_restore --dbname="$RESTORE" --no-owner --no-privileges brio.dump 2> restore-errors.txt || true
+          echo "Avertissements de restauration : $(grep -c 'error' restore-errors.txt || true)"
+          head -40 restore-errors.txt || true
+
+      - name: Comparer les données restaurées
+        run: |
+          for t in $CHECKED_TABLES; do
+            echo "$t $(psql "$RESTORE" -Atc "select count(*) from $t")"
+          done | tee counts-restore.txt
+          diff counts-source.txt counts-restore.txt
+          echo "Restauration complète : toutes les tables vérifiées ont le même nombre de lignes."
+
+      - name: Chiffrer la copie
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "brio-$(date -u +%F).dump.gpg" brio.dump
+          rm brio.dump
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sauvegarde-${{ github.run_id }}
+          path: |
+            brio-*.dump.gpg
+            counts-source.txt
+          retention-days: 30
+          if-no-files-found: error

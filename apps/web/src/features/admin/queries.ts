@@ -231,3 +231,24 @@ export async function listAudit(
     total: count ?? 0,
   };
 }
+
+/** Limites de l'offre gratuite Supabase (à relever lors du passage à l'offre Pro). */
+export const STORAGE_LIMITS = { files: 1024 ** 3, database: 500 * 1024 ** 2 };
+
+export async function getStorageUsage() {
+  const rows = must(await createAdminClient().rpc("admin_storage_usage")) as {
+    bucket: string;
+    files: number;
+    bytes: number;
+  }[];
+  const database = Number(rows.find((r) => r.bucket === "database")?.bytes ?? 0);
+  const buckets = rows.filter((r) => r.bucket !== "database");
+  const files = buckets.reduce((n, r) => n + Number(r.bytes), 0);
+  return {
+    buckets,
+    files,
+    database,
+    filesRatio: files / STORAGE_LIMITS.files,
+    databaseRatio: database / STORAGE_LIMITS.database,
+  };
+}

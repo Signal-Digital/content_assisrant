@@ -4,7 +4,7 @@ import { accessToken, login, loginAndWait } from "./helpers";
 import { orgOf } from "./supabase-admin";
 import { emailOf } from "./helpers";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://vmaezubwrctcxmeznfgb.supabase.co";
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://jnerbgkqutlhcxgcdoqh.supabase.co";
 const PUBLISHABLE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 test.describe.serial("Accueil et profil entreprise", () => {
