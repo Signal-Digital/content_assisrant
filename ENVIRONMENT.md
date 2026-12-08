@@ -42,6 +42,9 @@ Le fichier `apps/web/.env.example` (sans aucune valeur secrète) sert de modèle
 ### Projet Supabase de recette (staging)
 - URL : `https://vmaezubwrctcxmeznfgb.supabase.co` — région `eu-west-1` (Irlande, UE).
 - Migrations appliquées via `supabase/scripts/apply-remote.py` (jeton d'accès personnel `sbp_…`, stocké dans les secrets de l'environnement de développement, jamais dans le dépôt).
+- Authentification (réglée par l'API de gestion) : mot de passe 8 caractères minimum avec lettres et chiffres ; URL du site et URL de redirection autorisée `http://localhost:3000` (à compléter avec l'URL de préproduction puis de production).
+- **E-mails d'authentification** : envoyés par le SMTP par défaut de Supabase (en anglais, limité à quelques envois par heure, adresses fictives refusées). Les modèles en français exigent un SMTP personnalisé : à brancher avec Resend dès que le nom de domaine est acheté.
+- Tests de bout en bout : créent des comptes `@e2e.content-assistant.test` directement en base (via le jeton d'accès) puis les suppriment, logos compris.
 - Réglages de création : Data API activée, accès automatique aux nouvelles tables **désactivé** (les accès sont accordés explicitement dans les migrations), RLS automatique **activé**.
 
 ## 3. Comptes à créer — démarches détaillées

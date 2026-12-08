@@ -18,8 +18,9 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { UserMenu, type UserMenuData } from "@/components/layout/user-menu";
 
-export function AppSidebar() {
+export function AppSidebar({ user }: { user: UserMenuData }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
 
@@ -68,9 +69,7 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter>
-        <p className="px-2 pb-1 text-xs text-sidebar-foreground/60 group-data-[collapsible=icon]:hidden">
-          Version de développement
-        </p>
+        <UserMenu user={user} />
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

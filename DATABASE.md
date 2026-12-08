@@ -105,15 +105,16 @@ erDiagram
 | products_services | jsonb | liste `{nom, description, prix?}` |
 | target_audience | text | clientèle cible |
 | marketing_goals | text[] | ex. notoriété, ventes, fidélisation |
-| tone | text | ton rédactionnel (liste + texte libre) |
-| tone_examples | text | exemples de publications appréciées (facultatif) |
-| logo_asset_id | uuid FK media_assets | |
-| colors | jsonb | `{primary, secondary, accent, …}` (hex) |
-| fonts | jsonb | facultatif |
+| tone | text | ton rédactionnel (liste fermée : `warm`, `professional`, `dynamic`, `expert`, `premium`, `playful`) |
+| tone_notes | text | précisions libres sur le ton |
+| logo_path | text | chemin dans le bucket `brand` ; contrainte : doit commencer par `{organization_id}/` |
+| colors | jsonb | `{primary, secondary, accent}` (hex) |
 | social_networks | social_platform[] | réseaux utilisés |
-| social_handles | jsonb | pseudos (sans OAuth au MVP) |
 | location | text | ville/zone (utile pour commerces locaux) |
-| updated_at | | |
+| onboarding_completed_at | timestamptz | fin de l'assistant d'accueil |
+| created_at, updated_at | | |
+
+> Implémenté en Phase 3 (`20261208150000_brand_profiles.sql`). Écart volontaire par rapport à la conception initiale : `products_services` est un texte libre (plus simple à saisir), le logo est référencé par son chemin (`logo_path`) en attendant la table `media_assets` (Phase 6) ; `fonts` et `social_handles` sont repoussés. Le profil est créé automatiquement avec l'organisation ; seuls propriétaire et administrateurs d'une entreprise active peuvent le modifier.
 
 ### 3.2 Offres, abonnements, crédits
 
@@ -336,7 +337,7 @@ Les actions d'administration passent par des fonctions serveur qui vérifient `i
 ### Storage (buckets privés)
 | Bucket | Contenu | Taille max (défaut, ajustable par offre) | Types autorisés |
 |---|---|---|---|
-| `brand` | logos | 5 Mo | PNG, JPEG, WEBP, SVG (assaini) |
+| `brand` | logos (créé en Phase 3) | 2 Mo | PNG, JPEG, WEBP (SVG écarté : risque de script) |
 | `media` | photos, vidéos importées | images 20 Mo / vidéos 500 Mo | JPEG, PNG, WEBP, HEIC ; MP4, MOV, WEBM |
 | `renders` | visuels et vidéos produits | — | écrit par le serveur/worker uniquement |
 | `exports` | archives RGPD | — | serveur uniquement, URL signée courte |
@@ -346,6 +347,8 @@ Politique sur `storage.objects` : accès autorisé si le **premier segment du ch
 
 ### Tests
 Chaque politique est couverte par des tests SQL (`supabase/tests/`, lancés par `pnpm db:test` et en CI sur un Postgres 16 vierge) : utilisateur A vs B, utilisateur suspendu, tentative d'écriture sur les tables de crédits, tentative d'élévation de `platform_role`.
+
+> À traiter en Phase 10 : à la suppression d'une entreprise, ses fichiers de stockage doivent être effacés via l'API Storage (Supabase bloque la suppression SQL directe des fichiers).
 
 ---
 

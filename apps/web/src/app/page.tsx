@@ -15,9 +15,14 @@ export default function HomePage() {
     <div className="flex min-h-dvh flex-col bg-navy text-white">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-5">
         <BrandLogo />
-        <Button asChild variant="secondary" size="sm">
-          <Link href="/tableau-de-bord">Espace client</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="ghost" size="sm" className="text-white hover:bg-white/10 hover:text-white">
+            <Link href="/connexion">Se connecter</Link>
+          </Button>
+          <Button asChild variant="secondary" size="sm">
+            <Link href="/inscription">Créer un compte</Link>
+          </Button>
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center gap-12 px-6 py-12">
@@ -32,8 +37,8 @@ export default function HomePage() {
             Idées, textes, visuels et vidéos pensés pour votre entreprise, sans compétence technique.
           </p>
           <Button asChild size="lg" className="bg-turquoise text-navy-deep hover:bg-turquoise/90">
-            <Link href="/tableau-de-bord">
-              Découvrir l&apos;espace client <ArrowRight aria-hidden />
+            <Link href="/inscription">
+              Commencer gratuitement <ArrowRight aria-hidden />
             </Link>
           </Button>
         </div>
@@ -50,7 +55,7 @@ export default function HomePage() {
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-6 py-6 text-sm text-white/50">
-        Version de développement — les inscriptions ne sont pas encore ouvertes.
+        Version de développement — service en cours de construction.
       </footer>
     </div>
   );

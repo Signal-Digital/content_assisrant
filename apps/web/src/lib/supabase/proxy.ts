@@ -1,11 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
-import type { Database } from "./database.types";
 import { NextResponse, type NextRequest } from "next/server";
+import type { Database } from "./database.types";
 import { publicEnv } from "@/lib/env";
+import { isGuestOnlyPath, isProtectedPath } from "@/lib/route-access";
 
 /**
- * Rafraîchit la session Supabase à chaque navigation et réécrit les cookies.
- * Ne remplace pas les vérifications d'accès faites côté serveur dans chaque page/action.
+ * Rafraîchit la session Supabase à chaque navigation et applique une première
+ * barrière d'accès. Les pages et actions revérifient TOUJOURS l'utilisateur côté serveur.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -26,7 +27,22 @@ export async function updateSession(request: NextRequest) {
   });
 
   // Valide le jeton et le rafraîchit si nécessaire.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+  const isAuthenticated = !!data?.claims?.sub;
+  const { pathname, search } = request.nextUrl;
 
+  const redirectTo = (path: string) => {
+    const target = NextResponse.redirect(new URL(path, request.url));
+    // Conserver les cookies de session éventuellement rafraîchis.
+    response.cookies.getAll().forEach((c) => target.cookies.set(c));
+    return target;
+  };
+
+  if (!isAuthenticated && isProtectedPath(pathname)) {
+    return redirectTo(`/connexion?next=${encodeURIComponent(pathname + search)}`);
+  }
+  if (isAuthenticated && isGuestOnlyPath(pathname)) {
+    return redirectTo("/tableau-de-bord");
+  }
   return response;
 }

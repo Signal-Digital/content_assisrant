@@ -7,10 +7,12 @@ Plateforme SaaS permettant aux commerçants, artisans et petites entreprises de 
 | Phase | Statut |
 |---|---|
 | 1 — Analyse et architecture | ✅ Proposition rédigée — **en attente de votre validation** |
-| 2 — Socle technique | ✅ Réalisée — en attente de votre validation |
-| 3 à 10 | ⏳ Non commencées |
+| 2 — Socle technique | ✅ Réalisée |
+| 3 — Authentification et entreprises | ✅ Réalisée — en attente de votre validation |
+| 4 à 10 | ⏳ Non commencées |
 
-Aucun code applicatif n'existe encore. Aucune intégration externe n'a été testée à ce stade.
+Intégration réellement testée : **Supabase** (base, authentification, stockage) sur le projet de recette.
+Pas encore branchés : envoi d'e-mails personnalisés (Resend), captcha (Turnstile), IA, Stripe.
 
 ## Documentation
 
@@ -59,6 +61,7 @@ pnpm dev                                       # http://localhost:3000
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Contrôles de qualité |
 | `pnpm build` | Compilation de production |
 | `pnpm db:test` | Applique les migrations sur un Postgres vierge et vérifie l'isolation entre entreprises |
+| `pnpm --filter web test:e2e` | Parcours navigateur (Playwright, ordinateur + mobile) contre Supabase de recette — après `pnpm build` ; nécessite le jeton d'accès Supabase (voir ENVIRONMENT.md) |
 
 Point de contrôle technique : `GET /api/health` indique si l'application joint Supabase.
 

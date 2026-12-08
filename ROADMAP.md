@@ -28,7 +28,7 @@
 - **Livrables** : README.md, ARCHITECTURE.md, DATABASE.md, ROADMAP.md, ENVIRONMENT.md.
 - **Votre action** : relire et valider (ou demander des ajustements) ; trancher les décisions listées dans README.md.
 
-## Phase 2 — Socle technique
+## Phase 2 — Socle technique ✅
 - Monorepo pnpm + Turborepo ; Next.js + TypeScript strict + Tailwind + shadcn/ui.
 - Thème bleu nuit / blanc / turquoise, typographie, composants de base, mise en page avec navigation latérale (repliable, version mobile).
 - Supabase CLI, première migration (tables d'identité, RLS, fonctions d'aide), génération des types.
@@ -36,12 +36,14 @@
 - CI GitHub Actions (lint, types, tests).
 - **Vérification** : application qui démarre, déployée en preview sur Vercel, connectée à Supabase staging.
 
-## Phase 3 — Authentification et gestion des entreprises
+## Phase 3 — Authentification et gestion des entreprises ✅
 - Inscription, connexion, déconnexion, mot de passe oublié / réinitialisation, confirmation e-mail, gestion de session.
-- Création automatique de l'organisation ; assistant d'accueil.
-- Profil entreprise complet + identité visuelle (logo, couleurs, réseaux).
-- Tests RLS pgTAP (isolation entre entreprises).
-- **Vérification** : parcours Playwright complet inscription → profil ; tests d'isolation verts.
+- Création automatique de l'organisation ; assistant d'accueil en 4 étapes.
+- Profil entreprise complet + identité visuelle (logo, couleurs, réseaux) ; page Paramètres (nom, mot de passe).
+- Tests SQL d'isolation entre entreprises (43 vérifications, en CI).
+- **Vérifié** : 13 parcours Playwright (ordinateur + mobile) contre Supabase réel, dont l'isolation Alice / Bruno via l'API Supabase.
+- **Reporté** : e-mails en français (exige un SMTP personnalisé → Resend + domaine), captcha Turnstile (clés à créer), export / suppression RGPD (Phase 10).
+- Les e-mails d'inscription et de réinitialisation ne sont pas testables automatiquement avec le SMTP par défaut de Supabase (adresses fictives refusées) : à tester manuellement avec une vraie adresse.
 
 ## Phase 4 — Tableau de bord
 - Cartes : crédits disponibles, dernières créations, idées recommandées, publications finalisées, abonnement, consommation de crédits (graphique).

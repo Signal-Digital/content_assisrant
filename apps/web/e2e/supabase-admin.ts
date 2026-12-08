@@ -1,0 +1,62 @@
+/**
+ * Accès « administrateur » à la base de RECETTE via l'API de gestion Supabase,
+ * uniquement pour créer/supprimer les comptes de test.
+ */
+const PROJECT_REF = process.env.E2E_SUPABASE_PROJECT_REF ?? "vmaezubwrctcxmeznfgb";
+const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
+
+export const E2E_DOMAIN = "e2e.content-assistant.test";
+export const E2E_PASSWORD = "Testeur2026";
+
+export async function sql<T = Record<string, unknown>>(query: string): Promise<T[]> {
+  const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ query }),
+  });
+  if (!res.ok) throw new Error(`SQL ${res.status}: ${await res.text()}`);
+  return (await res.json()) as T[];
+}
+
+const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
+
+/** Crée un utilisateur confirmé (déclenche la création automatique de l'entreprise). */
+export async function createTestUser(key: string, meta: { full_name: string; company_name: string }) {
+  const email = `${key}@${E2E_DOMAIN}`;
+  await sql(`
+    with u as (
+      insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+        raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+        confirmation_token, recovery_token, email_change, email_change_token_new)
+      values ('00000000-0000-0000-0000-000000000000', gen_random_uuid(), 'authenticated', 'authenticated',
+        ${lit(email)}, extensions.crypt(${lit(E2E_PASSWORD)}, extensions.gen_salt('bf')), now(),
+        '{"provider":"email","providers":["email"]}', ${lit(JSON.stringify(meta))}::jsonb, now(), now(), '', '', '', '')
+      returning id, email
+    )
+    insert into auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+    select gen_random_uuid(), u.id, u.id::text,
+      jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), 'email', now(), now(), now()
+    from u;`);
+  return { email, password: E2E_PASSWORD };
+}
+
+/** Supprime tous les comptes de test et leurs entreprises. */
+export async function deleteTestUsers() {
+  // Logos des entreprises de test (la suppression SQL directe est bloquée par défaut).
+  await sql(`
+    set local storage.allow_delete_query = 'true';
+    delete from storage.objects where bucket_id = 'brand' and (storage.foldername(name))[1] in (
+      select o.id::text from public.organizations o join auth.users u on u.id = o.created_by
+      where u.email like '%@${E2E_DOMAIN}');
+    delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
+    delete from auth.users where email like '%@${E2E_DOMAIN}';`);
+}
+
+export async function orgOf(email: string) {
+  const rows = await sql<{ id: string; logo_path: string | null }>(`
+    select o.id, b.logo_path from public.organizations o
+    join auth.users u on u.id = o.created_by
+    join public.brand_profiles b on b.organization_id = o.id
+    where u.email = ${lit(email)}`);
+  return rows[0]!;
+}

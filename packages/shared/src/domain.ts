@@ -58,3 +58,55 @@ export const accessModeLabels: Record<AccessMode, string> = {
   subscription: "Abonnement",
   included: "Inclus dans l'accompagnement",
 };
+
+export const marketingGoals = [
+  "visibility",
+  "new_clients",
+  "sales",
+  "loyalty",
+  "local_presence",
+  "expertise",
+  "events",
+  "recruitment",
+] as const;
+export type MarketingGoal = (typeof marketingGoals)[number];
+
+export const marketingGoalLabels: Record<MarketingGoal, string> = {
+  visibility: "Se faire connaître",
+  new_clients: "Attirer de nouveaux clients",
+  sales: "Vendre davantage",
+  loyalty: "Fidéliser mes clients",
+  local_presence: "Être visible localement",
+  expertise: "Montrer mon savoir-faire",
+  events: "Promouvoir un événement",
+  recruitment: "Recruter",
+};
+
+export const brandTones = ["warm", "professional", "dynamic", "expert", "premium", "playful"] as const;
+export type BrandTone = (typeof brandTones)[number];
+
+export const brandToneLabels: Record<BrandTone, { label: string; example: string }> = {
+  warm: { label: "Chaleureux et proche", example: "« Venez découvrir nos nouveautés, on vous attend avec le sourire ! »" },
+  professional: { label: "Professionnel et rassurant", example: "« Notre équipe vous accompagne à chaque étape de votre projet. »" },
+  dynamic: { label: "Dynamique et enthousiaste", example: "« Grosse nouveauté cette semaine, vous allez adorer ! »" },
+  expert: { label: "Expert et pédagogique", example: "« 3 conseils pour bien choisir votre… »" },
+  premium: { label: "Haut de gamme et élégant", example: "« Une création d'exception, pensée dans les moindres détails. »" },
+  playful: { label: "Humoristique et décalé", example: "« Lundi matin ? Rien qu'un bon croissant ne puisse réparer. »" },
+};
+
+export const sectorSuggestions = [
+  "Boulangerie, pâtisserie",
+  "Restaurant, café",
+  "Commerce de proximité",
+  "Coiffure, esthétique, bien-être",
+  "Artisan du bâtiment",
+  "Garage, automobile",
+  "Fleuriste",
+  "Mode, prêt-à-porter",
+  "Immobilier",
+  "Santé, paramédical",
+  "Sport, coaching",
+  "Services aux entreprises",
+  "Hôtellerie, tourisme",
+  "Artisanat d'art",
+] as const;

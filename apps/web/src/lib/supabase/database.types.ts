@@ -67,6 +67,72 @@ export type Database = {
           },
         ]
       }
+      brand_profiles: {
+        Row: {
+          business_name: string | null
+          colors: NonNullable<Json>
+          created_at: string
+          description: string | null
+          location: string | null
+          logo_path: string | null
+          marketing_goals: string[]
+          onboarding_completed_at: string | null
+          organization_id: string
+          products_services: string | null
+          sector: string | null
+          social_networks: Database["public"]["Enums"]["social_platform"][]
+          target_audience: string | null
+          tone: string | null
+          tone_notes: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          business_name?: string | null
+          colors?: NonNullable<Json>
+          created_at?: string
+          description?: string | null
+          location?: string | null
+          logo_path?: string | null
+          marketing_goals?: string[]
+          onboarding_completed_at?: string | null
+          organization_id: string
+          products_services?: string | null
+          sector?: string | null
+          social_networks?: Database["public"]["Enums"]["social_platform"][]
+          target_audience?: string | null
+          tone?: string | null
+          tone_notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_name?: string | null
+          colors?: NonNullable<Json>
+          created_at?: string
+          description?: string | null
+          location?: string | null
+          logo_path?: string | null
+          marketing_goals?: string[]
+          onboarding_completed_at?: string | null
+          organization_id?: string
+          products_services?: string | null
+          sector?: string | null
+          social_networks?: Database["public"]["Enums"]["social_platform"][]
+          target_audience?: string | null
+          tone?: string | null
+          tone_notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_profiles_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -198,14 +264,17 @@ export type Database = {
         Args: { org: string; roles: Database["public"]["Enums"]["org_role"][] }
         Returns: boolean
       }
+      is_org_active: { Args: { org: string }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      try_uuid: { Args: { value: string }; Returns: string }
     }
     Enums: {
       access_mode: "none" | "trial" | "subscription" | "included"
       org_role: "owner" | "admin" | "member"
       org_status: "active" | "suspended" | "pending_deletion" | "deleted"
       platform_role: "user" | "support" | "admin"
+      social_platform: "instagram" | "tiktok" | "linkedin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -337,6 +406,8 @@ export const Constants = {
       org_role: ["owner", "admin", "member"],
       org_status: ["active", "suspended", "pending_deletion", "deleted"],
       platform_role: ["user", "support", "admin"],
+      social_platform: ["instagram", "tiktok", "linkedin"],
     },
   },
 } as const
+
