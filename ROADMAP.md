@@ -52,13 +52,13 @@
 - **Vérifié** : 78 contrôles SQL (dont 26 sur les crédits et 9 sur les contenus) ; 16 parcours Playwright contre Supabase réel, dont l'affichage de données réelles injectées et l'étanchéité entre entreprises.
 - Aucune offre ni aucun coût n'est encore saisi : ils seront définis avec vous en Phase 8 (offres) et Phase 5 (coût de chaque opération IA). D'ici là, les comptes affichent 0 crédit et « Aucune offre ».
 
-## Phase 5 — Générateur IA 🟡 (code terminé, vérification en ligne en attente)
+## Phase 5 — Générateur IA ✅
 - Couche `packages/ai` : adaptateur Anthropic (SDK officiel), consignes versionnées (`PROMPT_VERSION`), sorties JSON validées par schéma, repli automatique côté serveur si le modèle décline, fiche entreprise mise en cache pour réduire le coût.
 - Orchestration (`apps/web/src/features/generator/orchestrate.ts`) : journal « en cours » avec clé d'idempotence → limites de débit en base (5 demandes / minute / utilisateur, 200 / jour / entreprise ; pas d'Upstash) → réservation des crédits → appel Claude → enregistrement + débit définitif, ou remboursement intégral en cas d'échec. Jetons, coût estimé en dollars, durée et modèle réellement utilisé sont journalisés (`ai_generations`).
 - Pages : **Idées** (5 idées par génération, favoris, archivage, « Rédiger cette idée »), **Rédaction** (réseau, format, objectif, longueur, sujet), **éditeur** (3 accroches au choix, texte, appel à l'action, hashtags, aperçu, compteur de caractères par réseau, copier, brouillon / finalisée, suppression), **Bibliothèque** (recherche, filtres statut et réseau).
-- Coûts **provisoires** en base : idées 2 crédits, publication 3 crédits, modèle `claude-opus-5-5` (effort moyen). Modifiables sans toucher au code ; grille définitive à valider avec vous à partir des coûts réels mesurés.
+- Coûts **provisoires** en base : idées 2 crédits, publication 3 crédits, modèle `claude-sonnet-5-5` (effort moyen ; choisi par le client, Opus 5.5 disponible par simple réglage). Modifiables sans toucher au code ; grille définitive à valider avec vous à partir des coûts réels mesurés.
 - **Vérifié en local** avec un fournisseur **factice déclaré** (`E2E_FAKE_AI=1`, refusé sur Vercel) : 22 parcours Playwright contre Supabase réel, dont débit de 2 crédits, double envoi payé une seule fois, panne remboursée, solde insuffisant bloqué, publication inaccessible à une autre entreprise.
-- **À vérifier en ligne** : vrais appels à Claude (`pnpm --filter web test:e2e:live`), dès que `ANTHROPIC_API_KEY` et `SUPABASE_SECRET_KEY` sont renseignées dans Vercel.
+- **Vérifié en ligne le 2026-12-08** avec le vrai Claude Sonnet 5.5 sur https://contentassisrant-web.vercel.app (`pnpm --filter web test:e2e:live`) : 5 idées en 13 s pour 0,017 $ ; une publication complète en 6 s pour 0,009 $ (premiers appels, sans réutilisation du cache). Crédits débités correctement.
 
 ## Phase 6 — Studio photo
 - Import (upload direct, HEIC), recadrage, formats réseaux (1:1, 4:5, 9:16, 1.91:1), réglages (luminosité, contraste, netteté), amélioration automatique.
