@@ -4,7 +4,11 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 import { requireUser } from "@/lib/auth";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const user = await requireUser();
   const cookieStore = await cookies();
   const defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
@@ -17,10 +21,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           email: user.email,
           organizationName: user.organization.name,
         }}
+        staff={user.platformRole === "admin" || user.platformRole === "support"}
       />
       <SidebarInset>
         <AppHeader />
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6 lg:p-8">
+          {children}
+        </main>
       </SidebarInset>
     </SidebarProvider>
   );

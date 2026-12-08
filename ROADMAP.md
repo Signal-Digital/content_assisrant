@@ -96,10 +96,16 @@
 - **Vérifié en ligne le 2026-12-08 avec le vrai Stripe (mode test)** sur www.getbrio.fr (`e2e/live-stripe.spec.ts`) : « Choisir Pro » ouvre une vraie page Stripe Checkout (prix 39 € créé automatiquement, mention 293 B sur le client) ; « Gérer mon abonnement » ouvre le vrai Portail client (prix des 3 offres et configuration créés) ; paiement accepté → 30 + 400 crédits ; renouvellement un mois plus tard (horloge de test) → solde plafonné à 800 ; hausse vers Business → +600 crédits ; carte refusée → « Paiement en retard » ; résiliation → plus d'abonnement, crédits conservés. 20 webhooks réels reçus, tous traités, aucune erreur.
 - **Reste pour le lancement (Phase 10)** : activer le compte Stripe en mode réel (SIRET, IBAN), recréer le webhook et les clés en mode live, liens vers les pages légales dans le portail.
 
-## Phase 9 — Administration
-- Utilisateurs, entreprises, abonnements, offres (CRUD), coût des opérations, attribution de crédits, droits, suspension.
-- Consommation IA, coûts API par fournisseur/modèle/client, statistiques globales (MRR, clients actifs, marge estimée).
-- MFA obligatoire, journal d'audit consultable.
+## Phase 9 — Administration ✅
+- **Accès** : lien « Administration » visible uniquement par l'équipe Brio. Rôle `admin` (tout gérer) ou `support` (consultation seule). **Double authentification obligatoire** (application d'authentification : Google Authenticator, 1Password…), activée au premier accès et redemandée à chaque connexion ; vérifiée côté serveur **et** dans la base (un administrateur sans double authentification ne voit que sa propre entreprise).
+- **Vue d'ensemble** : revenu mensuel récurrent, marge estimée (revenu − coût IA converti en euros, hors frais Stripe et hébergement), entreprises, clients actifs, accompagnements, paiements en retard, coût IA et crédits consommés sur 30 jours.
+- **Entreprises** : recherche, fiche (solde, abonnement, membres avec double authentification et dernière connexion, historique des crédits) ; ajustement de crédits ± avec motif obligatoire (jamais en négatif) ; accès « accompagnement » sans paiement ; suspension d'une entreprise (l'IA et les modifications sont bloquées) ou d'un utilisateur, réactivation.
+- **Offres** : création et modification (prix, crédits, plafond du report, visibilité, ordre) ; Stripe suit automatiquement au prochain paiement.
+- **Coûts et IA** : prix en crédits de chaque action (modifiable, avec le coût réel moyen à côté), coût par fournisseur / modèle / action, clients les plus coûteux, tarifs des modèles.
+- **Équipe** (rôles), **Réglages** (crédits offerts à l'inscription, taux dollar → euro), **Journal** : chaque action d'administration est tracée (qui, quoi, avant / après, adresse IP chiffrée).
+- Base : migrations 010 et 011 (statistiques calculées dans la base, ajustement de crédits, recherche d'utilisateur par e-mail), toutes réservées au serveur — 18 contrôles SQL + 3 dans les tests d'isolation.
+- **Vérifié** : 6 parcours Playwright contre Supabase réel, avec une **vraie double authentification** (code calculé comme une application, mauvais code refusé, code redemandé à la connexion suivante), crédits ±, accompagnement, suspension qui bloque réellement la génération d'idées, offres, coûts, réglages, rôle support ; toute la suite (51 parcours), les tests SQL et unitaires repassent.
+- **Non fait volontairement** : le choix du modèle Claude par action reste en lecture seule dans l'admin, car un changement de modèle ne peut pas être testé ici sans clé Anthropic ; il se fait en base par l'équipe technique après un test réel.
 
 ## Phase 10 — Tests, sécurité, mise en production
 - Revue de sécurité complète, tests de charge légers, revue RLS, dépendances à jour.

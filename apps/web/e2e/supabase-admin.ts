@@ -2,18 +2,27 @@
  * Accès « administrateur » à la base de RECETTE via l'API de gestion Supabase,
  * uniquement pour créer/supprimer les comptes de test.
  */
-const PROJECT_REF = process.env.E2E_SUPABASE_PROJECT_REF ?? "vmaezubwrctcxmeznfgb";
+const PROJECT_REF =
+  process.env.E2E_SUPABASE_PROJECT_REF ?? "vmaezubwrctcxmeznfgb";
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? "proxy-injected";
 
 export const E2E_DOMAIN = "e2e.content-assistant.test";
 export const E2E_PASSWORD = "Testeur2026";
 
-export async function sql<T = Record<string, unknown>>(query: string): Promise<T[]> {
-  const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${TOKEN}` },
-    body: JSON.stringify({ query }),
-  });
+export async function sql<T = Record<string, unknown>>(
+  query: string,
+): Promise<T[]> {
+  const res = await fetch(
+    `https://api.supabase.com/v1/projects/${PROJECT_REF}/database/query`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${TOKEN}`,
+      },
+      body: JSON.stringify({ query }),
+    },
+  );
   if (!res.ok) throw new Error(`SQL ${res.status}: ${await res.text()}`);
   return (await res.json()) as T[];
 }
@@ -67,6 +76,7 @@ export async function deleteTestUsers() {
       select o.id::text from public.organizations o join auth.users u on u.id = o.created_by
       where u.email like '%@${E2E_DOMAIN}');
     delete from public.stripe_events where id like 'evt_e2e_%';
+    delete from public.audit_logs where actor_id in (select id from auth.users where email like '%@${E2E_DOMAIN}');
     delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
     delete from auth.users where email like '%@${E2E_DOMAIN}';`);
   // Données de référence créées pour les tests (offre et coût d'opération fictifs).
@@ -144,7 +154,14 @@ export async function seedGeneratorAccount(email: string, credits: number) {
 
 /** État des crédits et des générations d'une entreprise de test. */
 export async function generatorState(email: string) {
-  const rows = await sql<{ balance: number; reserved: number; generations: number; failed: number; captures: number; releases: number }>(`
+  const rows = await sql<{
+    balance: number;
+    reserved: number;
+    generations: number;
+    failed: number;
+    captures: number;
+    releases: number;
+  }>(`
     select w.balance, w.reserved,
       (select count(*)::int from public.ai_generations g where g.organization_id = o.id) as generations,
       (select count(*)::int from public.ai_generations g where g.organization_id = o.id and g.status = 'failed') as failed,
@@ -173,8 +190,16 @@ export async function seedStudioAccount(email: string) {
 }
 
 export type MediaRow = {
-  id: string; origin: string; storage_path: string; mime_type: string; width: number; height: number;
-  parent_asset_id: string | null; deleted_at: string | null; original_filename: string | null; organization_id: string;
+  id: string;
+  origin: string;
+  storage_path: string;
+  mime_type: string;
+  width: number;
+  height: number;
+  parent_asset_id: string | null;
+  deleted_at: string | null;
+  original_filename: string | null;
+  organization_id: string;
 };
 
 export async function mediaOf(email: string) {
@@ -186,14 +211,24 @@ export async function mediaOf(email: string) {
 }
 
 export async function projectsOf(email: string) {
-  return sql<{ id: string; aspect_ratio: string; output_asset_id: string; title: string; template_key: string | null }>(`
+  return sql<{
+    id: string;
+    aspect_ratio: string;
+    output_asset_id: string;
+    title: string;
+    template_key: string | null;
+  }>(`
     select p.id, p.aspect_ratio, p.output_asset_id, p.title, p.template_key
     from public.photo_projects p join public.organizations o on o.id = p.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and p.deleted_at is null`);
 }
 
 /** Ajoute des crédits de test à une entreprise. */
-export async function grantCredits(email: string, credits: number, key: string) {
+export async function grantCredits(
+  email: string,
+  credits: number,
+  key: string,
+) {
   await sql(`
     select public.credits_grant(
       (select o.id from public.organizations o join auth.users u on u.id = o.created_by where u.email = ${lit(email)}),
@@ -203,8 +238,17 @@ export async function grantCredits(email: string, credits: number, key: string) 
 /** Images produites par l'IA et génération correspondante. */
 export async function aiImagesOf(email: string) {
   return sql<{
-    id: string; mime_type: string; width: number; height: number; parent_asset_id: string | null; ai_generated: boolean;
-    operation: string; status: string; provider: string; cost_usd_estimated: number | null; credits_charged: number | null;
+    id: string;
+    mime_type: string;
+    width: number;
+    height: number;
+    parent_asset_id: string | null;
+    ai_generated: boolean;
+    operation: string;
+    status: string;
+    provider: string;
+    cost_usd_estimated: number | null;
+    credits_charged: number | null;
   }>(`
     select m.id, m.mime_type, m.width, m.height, m.parent_asset_id, m.ai_generated,
       g.operation_key as operation, g.status, g.provider, g.cost_usd_estimated::float8 as cost_usd_estimated, g.credits_charged
@@ -215,14 +259,33 @@ export async function aiImagesOf(email: string) {
 
 /** Projets vidéo et vidéos finales d'une entreprise de test. */
 export async function videoProjectsOf(email: string) {
-  return sql<{ id: string; title: string; aspect_ratio: string; edit_state: { clips: { trimStart: number; trimEnd: number }[]; subtitles: { cues: { text: string }[]; enabled: boolean } }; output_asset_id: string | null; organization_id: string }>(`
+  return sql<{
+    id: string;
+    title: string;
+    aspect_ratio: string;
+    edit_state: {
+      clips: { trimStart: number; trimEnd: number }[];
+      subtitles: { cues: { text: string }[]; enabled: boolean };
+    };
+    output_asset_id: string | null;
+    organization_id: string;
+  }>(`
     select p.id, p.title, p.aspect_ratio, p.edit_state, p.output_asset_id, p.organization_id
     from public.video_projects p join public.organizations o on o.id = p.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and p.deleted_at is null order by p.created_at`);
 }
 
 export async function videoAssetsOf(email: string) {
-  return sql<{ id: string; storage_path: string; size_bytes: number; width: number; height: number; duration_seconds: number; deleted_at: string | null; metadata: { thumb_path?: string } }>(`
+  return sql<{
+    id: string;
+    storage_path: string;
+    size_bytes: number;
+    width: number;
+    height: number;
+    duration_seconds: number;
+    deleted_at: string | null;
+    metadata: { thumb_path?: string };
+  }>(`
     select m.id, m.storage_path, m.size_bytes, m.width, m.height, m.duration_seconds::float8 as duration_seconds, m.deleted_at, m.metadata
     from public.media_assets m join public.organizations o on o.id = m.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and m.kind = 'video' order by m.created_at`);
@@ -249,7 +312,13 @@ export async function setStripeCustomer(email: string, customerId: string) {
 }
 
 export async function billingState(email: string) {
-  const rows = await sql<{ balance: number; access_mode: string; plan: string | null; status: string | null; events: number }>(`
+  const rows = await sql<{
+    balance: number;
+    access_mode: string;
+    plan: string | null;
+    status: string | null;
+    events: number;
+  }>(`
     select w.balance, o.access_mode::text,
       (select p.code from public.subscriptions s join public.plans p on p.id = s.plan_id
        where s.organization_id = o.id order by s.updated_at desc limit 1) as plan,
@@ -258,4 +327,31 @@ export async function billingState(email: string) {
     from public.organizations o join auth.users u on u.id = o.created_by
     join public.credit_wallets w on w.organization_id = o.id where u.email = ${lit(email)}`);
   return rows[0]!;
+}
+
+/** Donne un rôle plateforme (admin / support) à un compte de test. */
+export async function setPlatformRole(
+  email: string,
+  role: "admin" | "support" | "user",
+) {
+  await sql(`update public.profiles set platform_role = '${role}'
+    where id = (select id from auth.users where email = ${lit(email)})`);
+}
+
+export async function orgState(email: string) {
+  const rows = await sql<{
+    id: string;
+    status: string;
+    access_mode: string;
+    balance: number;
+  }>(`
+    select o.id, o.status::text, o.access_mode::text, w.balance
+    from public.organizations o join auth.users u on u.id = o.created_by
+    join public.credit_wallets w on w.organization_id = o.id where u.email = ${lit(email)}`);
+  return rows[0]!;
+}
+
+export async function auditOf(orgId: string) {
+  return sql<{ action: string; actor_role: string }>(`
+    select action, actor_role from public.audit_logs where organization_id = '${orgId}' order by id`);
 }

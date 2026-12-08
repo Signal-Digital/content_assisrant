@@ -134,8 +134,13 @@ reset role;
 update public.profiles set platform_role = 'admin' where id = '22222222-2222-2222-2222-222222222222';
 set role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+select set_config('request.jwt.claims', '{"aal":"aal1"}', false);
+select pg_temp.assert_true((select count(*) from public.organizations) = 1,
+  'sans double authentification, un administrateur ne voit que son entreprise');
+select set_config('request.jwt.claims', '{"aal":"aal2"}', false);
 select pg_temp.assert_true((select count(*) from public.organizations) = 2, 'l''administrateur voit toutes les entreprises');
 select pg_temp.assert_denied($q$select * from public.audit_logs$q$, 'même un admin ne lit pas l''audit depuis le navigateur');
+select set_config('request.jwt.claims', '', false);
 
 reset role;
 \echo 'Tous les tests RLS identité sont passés.'

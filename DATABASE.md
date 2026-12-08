@@ -329,6 +329,8 @@ Le corps de l'événement n'est **pas** conservé (données personnelles : nom, 
 
 **`app_settings`** : key PK, value jsonb, updated_by, updated_at (ex. offre d'essai, limites globales, mode maintenance).
 
+> **Implémenté en Phase 9** (`20261213090000_admin.sql`, `20261213100000_admin_lookup.sql`) : les réglages sont dans `platform_settings` (clé, valeur, auteur, date ; `signup_bonus_credits`, `usd_to_eur_rate`, `stripe_portal_configuration`). `is_platform_admin()` exige désormais une session en double authentification (`aal2`). Fonctions réservées au serveur (`service_role`) : `credits_adjust` (± avec motif, solde jamais négatif), `admin_overview`, `admin_ai_costs`, `admin_organizations`, `admin_organization_members`, `admin_staff`, `admin_user_by_email`. Les actions d'administration écrivent dans `audit_logs` (`credits.adjust`, `organization.suspend`, `plan.update`, `operation_cost.update`, `setting.update`, `platform_role.update`…). `data_requests` arrive en Phase 10. 18 contrôles SQL (`010_admin.test.sql`).
+
 **Prévu pour plus tard (non créé au MVP)** : `social_accounts` (jetons OAuth chiffrés), `publication_schedules`, `post_metrics`, `invitations`.
 
 ---
@@ -395,7 +397,7 @@ Chaque politique est couverte par des tests SQL (`supabase/tests/`, lancés par 
 - unique partiel `subscriptions (organization_id) where status in ('active','trialing','past_due')`
 
 ## 6. Données d'initialisation (seed)
-- Offres **Essentiel / Pro / Business / Accompagnement** créées par la migration 009 avec vos choix (modifiables ensuite en base, puis dans l'admin en Phase 9).
+- Offres **Essentiel / Pro / Business / Accompagnement** créées par la migration 009 avec vos choix (modifiables dans l'administration depuis la Phase 9).
 - Table `credit_operation_costs` remplie avec une proposition de barème.
 - Un compte administrateur créé par script à partir de votre e-mail (jamais en dur dans le code).
 

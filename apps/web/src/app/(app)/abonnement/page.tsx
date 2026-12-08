@@ -26,6 +26,8 @@ const ERRORS: Record<string, string> = {
   indisponible:
     "Le paiement en ligne n'est pas encore ouvert. Réessayez un peu plus tard.",
   offre: "Cette offre n'est pas disponible.",
+  suspendue:
+    "Votre entreprise est suspendue. Contactez-nous pour réactiver votre compte.",
   "deja-abonne":
     "Vous avez déjà un abonnement : utilisez « Gérer mon abonnement » pour changer d'offre.",
   paiement:

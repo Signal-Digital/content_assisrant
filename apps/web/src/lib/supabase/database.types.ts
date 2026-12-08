@@ -1,3 +1,4 @@
+// Fichier généré depuis la base Supabase — ne pas modifier à la main.
 export type Json =
   | string
   | number
@@ -1163,12 +1164,81 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_ai_costs: {
+        Args: { p_since: string }
+        Returns: {
+          avg_latency_ms: number
+          calls: number
+          cost_usd: number
+          credits: number
+          failed: number
+          model: string
+          operation_key: string
+          provider: string
+        }[]
+      }
+      admin_organization_members: {
+        Args: { p_org: string }
+        Returns: {
+          email: string
+          full_name: string
+          has_mfa: boolean
+          joined_at: string
+          last_sign_in_at: string
+          platform_role: Database["public"]["Enums"]["platform_role"]
+          role: Database["public"]["Enums"]["org_role"]
+          status: string
+          user_id: string
+        }[]
+      }
+      admin_organizations: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string }
+        Returns: {
+          access_mode: Database["public"]["Enums"]["access_mode"]
+          ai_cost_usd_30d: number
+          balance: number
+          created_at: string
+          credits_used_30d: number
+          id: string
+          members: number
+          name: string
+          owner_email: string
+          plan_name: string
+          status: Database["public"]["Enums"]["org_status"]
+          subscription_source: Database["public"]["Enums"]["subscription_source"]
+          subscription_status: Database["public"]["Enums"]["subscription_status"]
+          total_count: number
+        }[]
+      }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_staff: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          has_mfa: boolean
+          platform_role: Database["public"]["Enums"]["platform_role"]
+          status: string
+          user_id: string
+        }[]
+      }
+      admin_user_by_email: { Args: { p_email: string }; Returns: string }
       ai_recent_generations: {
         Args: { p_org: string; p_user: string }
         Returns: {
           org_last_day: number
           user_last_minute: number
         }[]
+      }
+      credits_adjust: {
+        Args: {
+          p_actor: string
+          p_amount: number
+          p_idempotency_key: string
+          p_org: string
+          p_reason: string
+        }
+        Returns: string
       }
       credits_capture: { Args: { p_reservation: string }; Returns: undefined }
       credits_expire_stale_reservations: {

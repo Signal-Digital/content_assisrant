@@ -20,6 +20,8 @@ const planCodeSchema = z.string().regex(/^[a-z0-9_-]{2,40}$/);
 export async function startCheckoutAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   if (!canEditOrganization(user)) redirect("/abonnement?erreur=droits");
+  if (user.organization.status !== "active")
+    redirect("/abonnement?erreur=suspendue");
   if (!stripeConfigured()) redirect("/abonnement?erreur=indisponible");
   const code = planCodeSchema.safeParse(formData.get("plan"));
   if (!code.success) redirect("/abonnement?erreur=offre");
