@@ -77,11 +77,14 @@
 - Coûts en crédits **provisoires** (repère : 1 crédit ≈ 0,01 $ de coût API), à fixer avec les offres en Phase 8.
 - Les fichiers mis à la corbeille restent stockés ; leur purge automatique est prévue en Phase 10.
 
-## Phase 7 — Studio vidéo
-- Worker Docker FFmpeg (file de jobs, progression temps réel, relances, nettoyage).
-- Import vidéo avec reprise, découpage, assemblage, transitions simples, titres, logo, format 9:16, export MP4.
-- Sous-titres automatiques (transcription, correction par le client, styles), incrustation.
-- **Vérification** : rendus réels de bout en bout, vidéos iPhone/Android, mesure des temps de rendu et des coûts.
+## Phase 7 — Studio vidéo ✅
+- **Choix validé avec vous** : montage **dans le navigateur** (WebCodecs, bibliothèque Mediabunny) plutôt qu'un serveur FFmpeg. Raison : la formule gratuite de Supabase refuse les fichiers de plus de 50 Mo ; le serveur vidéo aurait coûté ≈ 35 €/mois dès maintenant. Ici : **0 € de frais fixes**, les vidéos d'origine ne quittent jamais l'appareil (meilleur pour la vie privée), seule la vidéo finale (≤ 50 Mo) est stockée.
+- **Fait** — projets vidéo : jusqu'à 10 clips (MP4, MOV, WEBM), découpe début/fin, ordre, son coupé par clip ; formats 9:16, 1:1, 4:5, 16:9 ; cadrage « image entière sur fond flou » ou « remplir » ; fondus entre les clips ; titre d'ouverture aux couleurs de la marque ; logo ; aperçu avec lecture ; export MP4 H.264 + AAC (lisible partout), débit calculé pour rester sous 50 Mo, 3 minutes maximum.
+- **Fait** — sous-titres automatiques (ElevenLabs Scribe via fal.ai) : seule la bande-son compressée est envoyée ; découpage en sous-titres courts et lisibles ; relecture et correction ; 3 styles ; alerte si le montage change après la transcription. **1 crédit par minute commencée (provisoire)**.
+- Les fichiers d'origine sont gardés dans l'espace privé du navigateur pour rouvrir un projet ; sur un autre appareil, il suffit de les resélectionner.
+- Base : migration 008 (`video_projects`, vidéos dans `media_assets`, stockage privé `videos`, tarif à la minute) — 13 contrôles SQL.
+- **Vérifié** : 4 parcours Playwright (import, refus d'un fichier non vidéo, découpe, ordre, réouverture, resélection, sous-titres avec débit d'un crédit, correction, export réel vérifié avec ffprobe : H.264 + AAC, 1080×1920, durée exacte, étanchéité entre entreprises jusqu'aux fichiers) et **test en ligne sur www.getbrio.fr** avec la vraie transcription : texte français exact, 0,8 s, **0,0014 $** pour 11 s de vidéo.
+- **Limites connues** : appareil récent nécessaire (iPhone sous iOS 26+, Chrome/Edge récents) ; garder l'onglet ouvert pendant l'export ; les vidéos HEVC d'iPhone ne se lisent pas dans Chrome sous Windows sans décodeur matériel (message explicatif affiché). Un rendu serveur pourra être ajouté quand les abonnements financeront l'hébergement.
 
 ## Phase 8 — Abonnements et crédits
 - Synchronisation offres ↔ Stripe, Checkout, Portail client, webhooks idempotents.

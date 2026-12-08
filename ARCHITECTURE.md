@@ -62,7 +62,7 @@
 | Texte IA | **API Anthropic (Claude)** via SDK officiel `@anthropic-ai/sdk`, sorties structurées JSON | Un seul fournisseur texte suffit. Abstraction prévue pour basculer vers OpenAI si besoin. |
 | Images IA | **fal.ai** (paiement à l'usage) via l'adaptateur `ImageProvider` du paquet `ai` : détourage `fal-ai/bria/background/remove`, agrandissement `fal-ai/recraft/upscale/crisp`, retouche par instruction `fal-ai/nano-banana-2/edit`, création `fal-ai/nano-banana-2` | **Retenu en Phase 6.** Le modèle de chaque opération est une donnée (`credit_operation_costs.model`) : on peut en changer sans modifier le code. |
 | Retouches classiques | **sharp** (serveur) + **react-konva / react-easy-crop** (navigateur) | Recadrage, dimensions, luminosité/contraste, texte, logo : **sans IA, donc sans coût IA** et sans altérer l'authenticité. |
-| Vidéo | **FFmpeg** dans un **worker dédié** (conteneur Docker) | Indispensable : FFmpeg ne peut pas tourner de façon fiable sur les fonctions Vercel (durée, mémoire, taille du binaire). Remotion écarté (licence payante pour les entreprises, plus lourd). |
+| Vidéo | **Phase 7 (retenu)** : montage et export **dans le navigateur** (WebCodecs via **Mediabunny**, encodeur AAC de secours en WebAssembly) — 0 € de frais fixes, compatible avec la limite de 50 Mo par fichier de Supabase Free. Prévu à terme : **FFmpeg** dans un **worker dédié** (conteneur Docker) | Indispensable : FFmpeg ne peut pas tourner de façon fiable sur les fonctions Vercel (durée, mémoire, taille du binaire). Remotion écarté (licence payante pour les entreprises, plus lourd). |
 | Sous-titres | **API de transcription** (OpenAI `gpt-4o-transcribe`/Whisper ou Mistral Voxtral) → fichier ASS → incrustation FFmpeg | Self-hosting de Whisper possible plus tard pour réduire les coûts. |
 | File de tâches | **Table Postgres `jobs`** + `SELECT … FOR UPDATE SKIP LOCKED` + Supabase Realtime pour la progression | Pas de service supplémentaire à payer. Alternatives (Inngest, Trigger.dev) envisageables si le volume grandit. |
 | Paiement | **Stripe Checkout + Portail client + Webhooks**, Stripe Tax (TVA) en option | Conforme. Les offres sont créées en base puis synchronisées vers Stripe par l'admin. |
@@ -173,7 +173,17 @@ UI ─▶ Server Action (identifiant de la photo + consigne seulement)
 ```
 Durée observée : de 1 à quelques dizaines de secondes ; la page autorise 120 s (`maxDuration`). Mention « Généré par IA » sur l'image et sur les visuels qui en dérivent (transparence, règlement européen sur l'IA).
 
-### 4.3 Opérations longues (vidéo, sous-titres) — asynchrone
+### 4.2 ter Studio vidéo — dans le navigateur (Phase 7)
+```
+Navigateur : clips lus localement (jamais envoyés) ─▶ aperçu (<video> + canvas)
+  Sous-titres : bande-son finale mixée et compressée (AAC 64 kb/s) ─▶ Server Action
+      ─▶ orchestration (réservation de N crédits = minutes commencées) ─▶ fal.ai Scribe ─▶ mots horodatés
+      ─▶ découpage en sous-titres ─▶ débit ou remboursement
+  Export : chaque image dessinée sur un canvas (même fonction que l'aperçu) ─▶ H.264 + AAC (WebCodecs)
+      ─▶ MP4 ≤ 50 Mo + miniature déposés dans le stockage « videos » ─▶ Server Action d'enregistrement
+```
+
+### 4.3 Opérations longues (rendu vidéo serveur — plus tard) — asynchrone
 ```
 UI ─▶ Server Action : valide, réserve les crédits, insère un job `queued`
 Worker : prend le job (SKIP LOCKED), met à jour progress 0→100 %, écrit le fichier dans Storage
