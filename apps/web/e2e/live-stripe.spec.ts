@@ -18,7 +18,8 @@ import {
  */
 const stripe = new Stripe(
   process.env.STRIPE_SECRET_KEY ?? "sk_test_injecte_par_le_proxy",
-  { maxNetworkRetries: 2 },
+  // Client fetch : passe par le proxy HTTPS de l'environnement de développement.
+  { maxNetworkRetries: 2, httpClient: Stripe.createFetchHttpClient() },
 );
 const DAY = 24 * 3600;
 
@@ -100,29 +101,28 @@ test.describe.serial("Stripe en mode test (site en ligne)", () => {
     expect(c.invoice_settings.footer).toContain("293 B");
   });
 
-  test("paiement, renouvellement plafonné, hausse d'offre, échec de paiement, résiliation", async () => {
+  test("paiement, portail client, renouvellement plafonné, hausse d'offre, échec de paiement, résiliation", async ({
+    page,
+  }) => {
     const email = emailOf("stripe-b");
     await createTestUser(
       "stripe-b",
       { full_name: "Bob Stripe", company_name: "Atelier Bob" },
       { keepSignupBonus: true },
     );
-    const plans = await sql<{ code: string; stripe_price_id: string | null }>(
-      `select code, stripe_price_id from public.plans where code in ('pro', 'business')`,
-    );
+    await sql(`update public.brand_profiles set onboarding_completed_at = now() where organization_id =
+      (select o.id from public.organizations o join auth.users u on u.id = o.created_by where u.email = '${email}')`);
+    const readPrices = () =>
+      sql<{ code: string; stripe_price_id: string | null }>(
+        `select code, stripe_price_id from public.plans where code in ('pro', 'business')`,
+      );
+    let plans = await readPrices();
     const priceOf = (code: string) =>
       plans.find((p) => p.code === code)?.stripe_price_id;
     expect(
       priceOf("pro"),
       "prix Stripe de l'offre Pro (créé au premier test)",
     ).toBeTruthy();
-    if (!priceOf("business"))
-      test
-        .info()
-        .annotations.push({
-          type: "info",
-          description: "Prix Business créé ici",
-        });
 
     const start = Math.floor(Date.now() / 1000);
     const clock = await stripe.testHelpers.testClocks.create({
@@ -156,6 +156,23 @@ test.describe.serial("Stripe en mode test (site en ligne)", () => {
         "crédits de la souscription",
       );
 
+      // Portail client réel : ouvert depuis la page Abonnement (crée aussi les prix des autres offres).
+      await page.route("https://billing.stripe.com/**", (route) =>
+        route.fulfill({ status: 200, body: "Portail Stripe" }),
+      );
+      await loginAndWait(page, "stripe-b");
+      await page.goto("/abonnement");
+      await expect(page.getByTestId("solde-credits")).toHaveText("430");
+      await page.getByRole("button", { name: "Gérer mon abonnement" }).click();
+      await page.waitForURL(/^https:\/\/billing\.stripe\.com\//, {
+        timeout: 60_000,
+      });
+      plans = await readPrices();
+      expect(
+        priceOf("business"),
+        "prix Stripe de l'offre Business",
+      ).toBeTruthy();
+
       // 2. Renouvellement un mois plus tard → report plafonné à 800.
       await advance(clock.id, start + 32 * DAY);
       await waitFor(
@@ -165,7 +182,7 @@ test.describe.serial("Stripe en mode test (site en ligne)", () => {
       );
 
       // 3. Hausse vers Business en cours de mois → +600 crédits, facturés au prorata.
-      if (priceOf("business")) {
+      {
         const item = sub.items.data[0]!;
         await stripe.subscriptions.update(sub.id, {
           items: [{ id: item.id, price: priceOf("business")! }],
