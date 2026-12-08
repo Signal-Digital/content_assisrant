@@ -172,3 +172,24 @@ export async function projectsOf(email: string) {
     from public.photo_projects p join public.organizations o on o.id = p.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and p.deleted_at is null`);
 }
+
+/** Ajoute des crédits de test à une entreprise. */
+export async function grantCredits(email: string, credits: number, key: string) {
+  await sql(`
+    select public.credits_grant(
+      (select o.id from public.organizations o join auth.users u on u.id = o.created_by where u.email = ${lit(email)}),
+      ${credits}, 'grant_manual', ${lit(key)}, null, 'Crédits de test');`);
+}
+
+/** Images produites par l'IA et génération correspondante. */
+export async function aiImagesOf(email: string) {
+  return sql<{
+    id: string; mime_type: string; width: number; height: number; parent_asset_id: string | null; ai_generated: boolean;
+    operation: string; status: string; provider: string; cost_usd_estimated: number | null; credits_charged: number | null;
+  }>(`
+    select m.id, m.mime_type, m.width, m.height, m.parent_asset_id, m.ai_generated,
+      g.operation_key as operation, g.status, g.provider, g.cost_usd_estimated::float8 as cost_usd_estimated, g.credits_charged
+    from public.media_assets m join public.ai_generations g on g.id = m.generation_id
+    join public.organizations o on o.id = m.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and m.origin = 'ai' order by m.created_at`);
+}

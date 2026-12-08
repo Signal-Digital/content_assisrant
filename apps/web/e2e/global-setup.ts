@@ -1,4 +1,4 @@
-import { completeOnboarding, createTestUser, deleteTestUsers, seedDashboardData, seedGeneratorAccount, seedStudioAccount } from "./supabase-admin";
+import { completeOnboarding, createTestUser, deleteTestUsers, seedDashboardData, grantCredits, seedGeneratorAccount, seedStudioAccount } from "./supabase-admin";
 
 export default async function globalSetup() {
   await deleteTestUsers();
@@ -14,4 +14,8 @@ export default async function globalSetup() {
   await seedGeneratorAccount(gaston.email, 7);
   const pauline = await createTestUser("pauline", { full_name: "Pauline Roux", company_name: "Fleurs Pauline" });
   await seedStudioAccount(pauline.email);
+  const ines = await createTestUser("ines", { full_name: "Inès Garnier", company_name: "Fleurs Inès" });
+  await seedStudioAccount(ines.email);
+  // 20 crédits : détourage (2) + résolution (1) + retouche en échec (0) + création (8) + retouche (8) = 19.
+  await grantCredits(ines.email, 20, "e2e-studio-ia");
 }

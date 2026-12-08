@@ -34,6 +34,9 @@ export function renderVisual(
 
   const { w: iw, h: ih } = dims(photo);
   const c = computeCrop(iw, ih, W, H, state.crop.zoom, state.crop.cx, state.crop.cy);
+  // Fond blanc sous les photos détourées (transparentes) : le visuel est exporté en JPEG.
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
   ctx.drawImage(photo, c.sx, c.sy, c.sw, c.sh, 0, 0, W, H);
 
   const a = state.adjust;

@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/layout/page-header";
-import { getStudioLibrary } from "@/features/studio/queries";
+import { getStudioAiContext, getStudioLibrary } from "@/features/studio/queries";
+import { CreateAiImage } from "@/features/studio/components/ai-tools";
 import { PhotoUploader } from "@/features/studio/components/photo-uploader";
 import { PhotosGrid, VisualsGrid } from "@/features/studio/components/studio-library";
 
 export const metadata: Metadata = { title: "Studio photo" };
+/** Les outils IA (retouche, création) peuvent prendre jusqu'à une minute. */
+export const maxDuration = 120;
 
 export default async function StudioPhotoPage() {
   const user = await requireUser();
-  const { photos, visuals } = await getStudioLibrary(user.organization.id);
+  const [{ photos, visuals }, ai] = await Promise.all([
+    getStudioLibrary(user.organization.id),
+    getStudioAiContext(user.organization.id),
+  ]);
   const readOnly = user.organization.status !== "active";
 
   return (
@@ -17,7 +23,12 @@ export default async function StudioPhotoPage() {
       <PageHeader
         title="Studio photo"
         description="Recadrez vos photos aux formats des réseaux, retouchez-les et ajoutez texte et logo aux couleurs de votre marque."
-        actions={<PhotoUploader organizationId={user.organization.id} disabled={readOnly} />}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <CreateAiImage ai={ai} disabled={readOnly} />
+            <PhotoUploader organizationId={user.organization.id} disabled={readOnly} />
+          </div>
+        }
       />
       <section aria-labelledby="mes-visuels" className="space-y-4">
         <h2 id="mes-visuels" className="text-lg font-semibold">
@@ -27,9 +38,9 @@ export default async function StudioPhotoPage() {
       </section>
       <section aria-labelledby="mes-photos" className="space-y-4">
         <h2 id="mes-photos" className="text-lg font-semibold">
-          Mes photos d&apos;origine <span className="text-sm font-normal text-muted-foreground">({photos.length})</span>
+          Mes photos <span className="text-sm font-normal text-muted-foreground">({photos.length})</span>
         </h2>
-        <PhotosGrid photos={photos} />
+        <PhotosGrid photos={photos} ai={ai} readOnly={readOnly} />
       </section>
     </div>
   );

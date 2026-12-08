@@ -39,7 +39,7 @@ export async function generateIdeasAction(_prev: GeneratorState, formData: FormD
     operationKey: "ideas.generate",
     idempotencyKey: parsed.data.idempotency_key,
     request: req,
-    generate: (provider, brand, settings) => provider.generateIdeas(brand, req, settings),
+    generate: ({ text, brand, settings }) => text().generateIdeas(brand!, req, settings),
     persist: async (admin, generationId, ideas) => {
       const { data, error } = await admin
         .from("content_ideas")
@@ -102,7 +102,7 @@ export async function generatePostAction(_prev: GeneratorState, formData: FormDa
     operationKey: "post.generate",
     idempotencyKey: f.idempotency_key,
     request: { ...req, idea_id: f.idea_id ?? null },
-    generate: (provider, brand, settings) => provider.generatePost(brand, req, settings),
+    generate: ({ text, brand, settings }) => text().generatePost(brand!, req, settings),
     persist: async (admin, generationId, post) => {
       const { data, error } = await admin
         .from("posts")

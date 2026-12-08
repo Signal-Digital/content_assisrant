@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Download, ImageIcon, Pencil, Trash2, Wand2 } from "lucide-react";
+import { Download, ImageIcon, Pencil, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { trashPhotoAction, trashVisualAction } from "../actions";
-import type { PhotoItem, VisualItem } from "../queries";
+import type { PhotoItem, StudioAiContext, VisualItem } from "../queries";
+import { PhotoAiTools } from "./ai-tools";
+
+/** Mention de transparence (règlement européen sur l'IA) sur toute image produite par l'IA. */
+function AiBadge({ label = "Généré par IA" }: { label?: string }) {
+  return (
+    <Badge className="absolute left-2 top-2 gap-1 bg-navy/85 text-white" data-testid="badge-ia">
+      <Sparkles className="size-3" aria-hidden /> {label}
+    </Badge>
+  );
+}
 
 function Thumb({ url, alt }: { url: string | null; alt: string }) {
   return url ? (
@@ -51,8 +61,9 @@ export function VisualsGrid({ visuals }: { visuals: VisualItem[] }) {
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" data-testid="liste-visuels">
       {visuals.map((v) => (
         <li key={v.id} className="overflow-hidden rounded-xl border bg-card">
-          <Link href={`/studio-photo/${v.id}`} className="flex aspect-square items-center justify-center bg-muted">
+          <Link href={`/studio-photo/${v.id}`} className="relative flex aspect-square items-center justify-center bg-muted">
             <Thumb url={v.thumbUrl} alt={v.title} />
+            {v.aiGenerated && <AiBadge />}
           </Link>
           <div className="space-y-2 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -90,26 +101,29 @@ export function VisualsGrid({ visuals }: { visuals: VisualItem[] }) {
   );
 }
 
-export function PhotosGrid({ photos }: { photos: PhotoItem[] }) {
+export function PhotosGrid({ photos, ai, readOnly }: { photos: PhotoItem[]; ai: StudioAiContext; readOnly?: boolean }) {
   const { pending, run } = useTrash();
   if (photos.length === 0)
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed p-10 text-center">
         <ImageIcon className="size-8 text-turquoise-strong" aria-hidden />
         <p className="font-medium">Aucune photo importée</p>
-        <p className="max-w-md text-sm text-muted-foreground">Vos photos d&apos;origine sont conservées ici, intactes.</p>
+        <p className="max-w-md text-sm text-muted-foreground">
+          Vos photos d&apos;origine sont conservées ici, intactes, avec les images créées ou retouchées par l&apos;IA.
+        </p>
       </div>
     );
   return (
     <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5" data-testid="liste-photos">
       {photos.map((p) => (
         <li key={p.id} className="overflow-hidden rounded-xl border bg-card">
-          <div className="flex aspect-square items-center justify-center bg-muted">
-            <Thumb url={p.thumbUrl} alt={p.filename ?? "Photo"} />
+          <div className="checkerboard relative flex aspect-square items-center justify-center bg-muted">
+            <Thumb url={p.thumbUrl} alt={p.aiLabel ?? p.filename ?? "Photo"} />
+            {p.aiGenerated && <AiBadge />}
           </div>
           <div className="space-y-2 p-3">
-            <p className="truncate text-xs text-muted-foreground" title={p.filename ?? undefined}>
-              {p.filename ?? "Photo"} {p.width && p.height ? `· ${p.width}×${p.height}` : ""}
+            <p className="truncate text-xs text-muted-foreground" title={p.aiLabel ?? p.filename ?? undefined}>
+              {p.aiLabel ?? p.filename ?? "Photo"} {p.width && p.height ? `· ${p.width}×${p.height}` : ""}
             </p>
             <div className="flex gap-1">
               <Button asChild size="sm" className="flex-1">
@@ -117,6 +131,7 @@ export function PhotosGrid({ photos }: { photos: PhotoItem[] }) {
                   <Wand2 aria-hidden /> Créer un visuel
                 </Link>
               </Button>
+              <PhotoAiTools photo={p} ai={ai} disabled={readOnly} />
               <Button
                 size="sm"
                 variant="ghost"

@@ -1,5 +1,14 @@
 import "server-only";
-import { AnthropicProvider, FakeProvider, type TextProvider } from "@content-assistant/ai";
+import {
+  AnthropicProvider,
+  FakeImageProvider,
+  FakeProvider,
+  FalImageProvider,
+  type ImageProvider,
+  type TextProvider,
+} from "@content-assistant/ai";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { serverEnv } from "@/lib/env.server";
 
 /**
@@ -15,4 +24,18 @@ export function getTextProvider(): TextProvider {
     return new FakeProvider();
   }
   return new AnthropicProvider(env.ANTHROPIC_API_KEY);
+}
+
+/**
+ * Fournisseur d'images (Studio photo) : fal.ai en ligne ; fournisseur factice déclaré pour les
+ * tests automatisés locaux (E2E_FAKE_AI=1), refusé sur Vercel.
+ */
+export function getImageProvider(): ImageProvider {
+  const env = serverEnv();
+  if (env.E2E_FAKE_AI === "1") {
+    if (process.env.VERCEL) throw new Error("E2E_FAKE_AI est interdit en ligne.");
+    const placeholder = readFileSync(path.join(process.cwd(), "e2e/fixtures/photo-paysage.jpg"));
+    return new FakeImageProvider({ bytes: new Uint8Array(placeholder), mime: "image/jpeg" });
+  }
+  return new FalImageProvider(env.FAL_KEY);
 }

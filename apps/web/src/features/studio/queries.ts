@@ -17,7 +17,24 @@ async function signedUrls(paths: string[]): Promise<Map<string, string>> {
   return map;
 }
 
-export type PhotoItem = { id: string; filename: string | null; width: number | null; height: number | null; createdAt: string; thumbUrl: string | null };
+export type PhotoItem = {
+  id: string;
+  filename: string | null;
+  width: number | null;
+  height: number | null;
+  createdAt: string;
+  thumbUrl: string | null;
+  /** Image produite par l'IA (mention obligatoire « Généré par IA »). */
+  aiGenerated: boolean;
+  aiLabel: string | null;
+};
+
+const AI_LABELS: Record<string, string> = {
+  "image.remove_background": "Photo détourée",
+  "image.upscale": "Résolution améliorée",
+  "image.edit": "Photo retouchée",
+  "image.generate": "Image créée par IA",
+};
 export type VisualItem = {
   id: string;
   title: string;
@@ -25,6 +42,7 @@ export type VisualItem = {
   updatedAt: string;
   thumbUrl: string | null;
   downloadUrl: string | null;
+  aiGenerated: boolean;
 };
 
 export async function getStudioLibrary(organizationId: string): Promise<{ photos: PhotoItem[]; visuals: VisualItem[] }> {
@@ -32,15 +50,15 @@ export async function getStudioLibrary(organizationId: string): Promise<{ photos
   const [photos, projects] = await Promise.all([
     supabase
       .from("media_assets")
-      .select("id, original_filename, width, height, created_at, storage_path, metadata")
+      .select("id, original_filename, width, height, created_at, storage_path, metadata, ai_generated")
       .eq("organization_id", organizationId)
-      .eq("origin", "upload")
+      .in("origin", ["upload", "ai"])
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
       .limit(200),
     supabase
       .from("photo_projects")
-      .select("id, title, aspect_ratio, updated_at, output:media_assets!photo_projects_output_asset_id_fkey (storage_path, metadata)")
+      .select("id, title, aspect_ratio, updated_at, output:media_assets!photo_projects_output_asset_id_fkey (storage_path, metadata), source:media_assets!photo_projects_source_asset_id_fkey (ai_generated)")
       .eq("organization_id", organizationId)
       .is("deleted_at", null)
       .order("updated_at", { ascending: false })
@@ -62,6 +80,10 @@ export async function getStudioLibrary(organizationId: string): Promise<{ photos
       height: p.height,
       createdAt: p.created_at,
       thumbUrl: urls.get(thumbOf(p.metadata, p.storage_path)) ?? null,
+      aiGenerated: p.ai_generated,
+      aiLabel: p.ai_generated
+        ? (AI_LABELS[String((p.metadata as { ai_operation?: unknown } | null)?.ai_operation)] ?? "Image IA")
+        : null,
     })),
     visuals: projectRows.map((p) => ({
       id: p.id,
@@ -70,6 +92,7 @@ export async function getStudioLibrary(organizationId: string): Promise<{ photos
       updatedAt: p.updated_at,
       thumbUrl: p.output ? (urls.get(thumbOf(p.output.metadata, p.output.storage_path)) ?? null) : null,
       downloadUrl: p.output ? (urls.get(p.output.storage_path) ?? null) : null,
+      aiGenerated: p.source?.ai_generated ?? false,
     })),
   };
 }
@@ -136,6 +159,34 @@ export async function getEditorData(
       colors: brandColorsOf(brand?.colors),
       logoUrl: logo?.data?.signedUrl ?? null,
       name: brand?.business_name ?? null,
+    },
+  };
+}
+
+export type StudioAiContext = {
+  balance: number;
+  /** Coût en crédits de chaque outil IA (null = outil désactivé). */
+  costs: Record<"image.remove_background" | "image.upscale" | "image.edit" | "image.generate", number | null>;
+};
+
+/** Solde et coûts des outils IA (lus en base : jamais codés en dur). */
+export async function getStudioAiContext(organizationId: string): Promise<StudioAiContext> {
+  const supabase = await createClient();
+  const [wallet, costs] = await Promise.all([
+    supabase.from("credit_wallets").select("balance").eq("organization_id", organizationId).maybeSingle(),
+    supabase.from("credit_operation_costs").select("operation_key, credits, is_active").like("operation_key", "image.%"),
+  ]);
+  const cost = (key: string) => {
+    const row = costs.data?.find((c) => c.operation_key === key);
+    return row?.is_active ? row.credits : null;
+  };
+  return {
+    balance: wallet.data?.balance ?? 0,
+    costs: {
+      "image.remove_background": cost("image.remove_background"),
+      "image.upscale": cost("image.upscale"),
+      "image.edit": cost("image.edit"),
+      "image.generate": cost("image.generate"),
     },
   };
 }

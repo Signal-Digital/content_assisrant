@@ -1,3 +1,4 @@
+// Fichier généré depuis la base Supabase — ne pas modifier à la main.
 export type Json =
   | string
   | number
@@ -124,6 +125,7 @@ export type Database = {
           output_usd_per_mtok: number
           provider: string
           updated_at: string
+          usd_per_image: number
         }
         ComputedFields: never
         Insert: {
@@ -134,6 +136,7 @@ export type Database = {
           output_usd_per_mtok: number
           provider?: string
           updated_at?: string
+          usd_per_image?: number
         }
         Update: {
           cache_read_usd_per_mtok?: number
@@ -143,6 +146,7 @@ export type Database = {
           output_usd_per_mtok?: number
           provider?: string
           updated_at?: string
+          usd_per_image?: number
         }
         Relationships: []
       }
@@ -489,6 +493,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          generation_id: string | null
           height: number | null
           id: string
           kind: Database["public"]["Enums"]["media_kind"]
@@ -509,6 +514,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          generation_id?: string | null
           height?: number | null
           id?: string
           kind?: Database["public"]["Enums"]["media_kind"]
@@ -528,6 +534,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          generation_id?: string | null
           height?: number | null
           id?: string
           kind?: Database["public"]["Enums"]["media_kind"]
@@ -547,6 +554,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_assets_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_generations"
             referencedColumns: ["id"]
           },
           {
