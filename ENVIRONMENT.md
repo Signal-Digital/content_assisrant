@@ -27,7 +27,8 @@
 | `ANTHROPIC_API_KEY` | **OUI** | 5 | Génération de texte |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | non / **oui** | plus tard | Non utilisé : la limitation de débit se fait en base (Phase 5) |
 | `E2E_FAKE_AI` | non | 5 | **Tests locaux uniquement** : `1` = fournisseur IA factice. Refusé sur Vercel ; ne jamais le définir en ligne |
-| `FAL_KEY` et/ou `OPENAI_API_KEY` | **OUI** | 6–7 | Images IA / transcription |
+| `FAL_KEY` | **OUI** | 6 | Outils IA du Studio photo (fal.ai, paiement à l'usage, sans abonnement) |
+| `OPENAI_API_KEY` (ou équivalent) | **OUI** | 7 | Transcription des vidéos (à décider en Phase 7) |
 | `STRIPE_SECRET_KEY` | **OUI** | 8 | Paiements |
 | `STRIPE_WEBHOOK_SECRET` | **OUI** | 8 | Vérification des webhooks |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | non | 8 | Clé publique Stripe |
@@ -50,7 +51,7 @@ Le fichier `apps/web/.env.example` (sans aucune valeur secrète) sert de modèle
 - Adresse : **https://www.getbrio.fr** (domaine acheté chez OVH ; `getbrio.fr` redirige vers `www`, certificat HTTPS géré par Vercel). L'adresse technique https://contentassisrant-web.vercel.app reste active.
 - DNS chez OVH : `@` A `216.198.79.1` ; `www` CNAME `33f1001954a10711.vercel-dns-017.com.` ; enregistrements MX / SPF d'OVH conservés pour les e-mails.
 - Variables : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (valeurs publiques, type « Config »). Toute modification d'une variable exige un redéploiement.
-- Variables secrètes (type « Secret », environnements Production et Preview) : `ANTHROPIC_API_KEY` (clé dédiée à ce projet, créée dans la console Anthropic) et `SUPABASE_SECRET_KEY` (Supabase → Settings → API Keys → Secret key). Elles ne sont jamais copiées dans la conversation ni dans le dépôt.
+- Variables secrètes (type « Secret », environnements Production et Preview) : `ANTHROPIC_API_KEY` (clé dédiée à ce projet, créée dans la console Anthropic), `FAL_KEY` (fal.ai → Settings → API Keys ; compte en « Pay as you go », recharge automatique désactivée) et `SUPABASE_SECRET_KEY` (Supabase → Settings → API Keys → Secret key). Elles ne sont jamais copiées dans la conversation ni dans le dépôt.
 - **E-mails d'authentification** : envoyés par le SMTP par défaut de Supabase (en anglais, limité à quelques envois par heure, adresses fictives refusées). Les modèles en français exigent un SMTP personnalisé : à brancher avec Resend dès que le nom de domaine est acheté.
 - Tests de bout en bout : créent des comptes `@e2e.content-assistant.test` directement en base (via le jeton d'accès) puis les suppriment, logos compris.
 - Réglages de création : Data API activée, accès automatique aux nouvelles tables **désactivé** (les accès sont accordés explicitement dans les migrations), RLS automatique **activé**.

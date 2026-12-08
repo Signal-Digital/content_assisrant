@@ -207,7 +207,9 @@ erDiagram
 
 ### 3.3 Tâches et consommation IA
 
-> **Implémenté en Phase 5** (`20261209140000_ai_generations.sql`) : `ai_generations` remplace `ai_usage_logs` pour les générations de texte (une ligne par demande : statut `pending`/`succeeded`/`failed`, clé d'idempotence unique par entreprise, réservation de crédits, demande et résultat, version des consignes, modèle réellement utilisé, jetons dont cache, coût estimé, crédits débités, durée, erreur). `ai_model_pricing` remplace `provider_pricing` (tarifs par million de jetons, lisibles par les administrateurs plateforme). Fonction `ai_recent_generations` (service uniquement) pour les limites de débit. `posts` reçoit `hook_options` (accroches proposées) et `generation_id`. `jobs` viendra avec les studios (Phases 6–7).
+> **Implémenté en Phase 5** (`20261209140000_ai_generations.sql`) : `ai_generations` remplace `ai_usage_logs` pour les générations de texte (une ligne par demande : statut `pending`/`succeeded`/`failed`, clé d'idempotence unique par entreprise, réservation de crédits, demande et résultat, version des consignes, modèle réellement utilisé, jetons dont cache, coût estimé, crédits débités, durée, erreur). `ai_model_pricing` remplace `provider_pricing` (tarifs par million de jetons, lisibles par les administrateurs plateforme). Fonction `ai_recent_generations` (service uniquement) pour les limites de débit. `posts` reçoit `hook_options` (accroches proposées) et `generation_id`. `jobs` viendra avec le studio vidéo (Phase 7).
+
+> **Complété en Phase 6** (`20261210150000_ai_images.sql`) : `ai_model_pricing.usd_per_image` (modèles facturés à l'image : fal.ai) ; 4 coûts d'opérations **provisoires** `image.remove_background` (2), `image.upscale` (1), `image.edit` (8), `image.generate` (8) ; `media_assets.generation_id` relie chaque image IA à sa génération (écrit par le serveur uniquement). Les opérations d'image sont synchrones (moins d'une minute) : pas de file de travaux nécessaire.
 
 **`jobs`** — file des opérations longues
 | Colonne | Type | Notes |
@@ -264,7 +266,7 @@ erDiagram
 
 ### 3.5 Médias et studios
 
-> **Implémenté en Phase 6** (`20261210120000_media.sql`) : `media_assets` (images ; `bucket` = `photos`, chemin `{organization_id}/{uuid}.{ext}` et vignette `{organization_id}/thumbs/{uuid}.jpg` dans `metadata.thumb_path` ; origine `upload` / `edit` créée par les membres, `ai` et `ai_generated` réservés au serveur ; formats JPEG/PNG/WEBP, 15 Mo max) et `photo_projects` (état d'édition en JSON : format, cadrage, retouches, texte, logo, gabarit). Fichiers liés obligatoirement de la même entreprise. Pas de suppression définitive côté client. `checksum_sha256`, `duration_seconds`, `expires_at` et `processing_status` viendront avec la vidéo (Phase 7).
+> **Implémenté en Phase 6** (`20261210120000_media.sql`) : `media_assets` (images ; `bucket` = `photos`, chemin `{organization_id}/{uuid}.{ext}` et vignette `{organization_id}/thumbs/{uuid}.jpg` dans `metadata.thumb_path` ; origine `upload` / `edit` créée par les membres, `ai`, `ai_generated` et `generation_id` réservés au serveur ; images IA en JPEG, ou PNG transparent pour le détourage ; formats JPEG/PNG/WEBP, 15 Mo max) et `photo_projects` (état d'édition en JSON : format, cadrage, retouches, texte, logo, gabarit). Fichiers liés obligatoirement de la même entreprise. Pas de suppression définitive côté client. `checksum_sha256`, `duration_seconds`, `expires_at` et `processing_status` viendront avec la vidéo (Phase 7).
 
 **`media_assets`** — tout fichier stocké
 | Colonne | Type | Notes |

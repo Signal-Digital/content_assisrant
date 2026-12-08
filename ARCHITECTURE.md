@@ -60,7 +60,7 @@
 | Authentification | **Supabase Auth** (e-mail + mot de passe, lien de réinitialisation) via `@supabase/ssr` | Conforme. Préféré à Clerk/Auth.js car directement intégré au RLS. MFA (TOTP) **obligatoire pour les administrateurs**. |
 | Stockage fichiers | **Supabase Storage** (buckets privés, chemins préfixés par `organization_id`) | Conforme pour le MVP. Alternative future : Cloudflare R2 (sortie de données gratuite) si le volume vidéo explose. |
 | Texte IA | **API Anthropic (Claude)** via SDK officiel `@anthropic-ai/sdk`, sorties structurées JSON | Un seul fournisseur texte suffit. Abstraction prévue pour basculer vers OpenAI si besoin. |
-| Images IA | **fal.ai** (agrégateur : retouche par instruction, détourage, agrandissement, génération) via adaptateur ; **OpenAI Images** en alternative | Choix final à confirmer après tests qualité sur vos photos réelles (voir §6). |
+| Images IA | **fal.ai** (paiement à l'usage) via l'adaptateur `ImageProvider` du paquet `ai` : détourage `fal-ai/bria/background/remove`, agrandissement `fal-ai/recraft/upscale/crisp`, retouche par instruction `fal-ai/nano-banana-2/edit`, création `fal-ai/nano-banana-2` | **Retenu en Phase 6.** Le modèle de chaque opération est une donnée (`credit_operation_costs.model`) : on peut en changer sans modifier le code. |
 | Retouches classiques | **sharp** (serveur) + **react-konva / react-easy-crop** (navigateur) | Recadrage, dimensions, luminosité/contraste, texte, logo : **sans IA, donc sans coût IA** et sans altérer l'authenticité. |
 | Vidéo | **FFmpeg** dans un **worker dédié** (conteneur Docker) | Indispensable : FFmpeg ne peut pas tourner de façon fiable sur les fonctions Vercel (durée, mémoire, taille du binaire). Remotion écarté (licence payante pour les entreprises, plus lourd). |
 | Sous-titres | **API de transcription** (OpenAI `gpt-4o-transcribe`/Whisper ou Mistral Voxtral) → fichier ASS → incrustation FFmpeg | Self-hosting de Whisper possible plus tard pour réduire les coûts. |
@@ -162,7 +162,18 @@ UI (clé d'idempotence fournie par le serveur, renouvelée après chaque répons
 ```
 Le modèle et ses réglages (effort, jetons max) sont lus dans `credit_operation_costs`. En tests locaux, un fournisseur factice déclaré remplace Claude (`E2E_FAKE_AI=1`, refusé sur Vercel).
 
-### 4.3 Opérations longues (vidéo, sous-titres, IA image) — asynchrone
+### 4.2 bis Outils IA du Studio photo — synchrone (Phase 6)
+```
+UI ─▶ Server Action (identifiant de la photo + consigne seulement)
+      ─▶ relit la photo dans le stockage privé avec les droits de l'utilisateur (RLS), réduit à 2 048 px
+      ─▶ même orchestration que le texte : journal, limites, réservation, appel fal.ai (sync_mode : image
+         renvoyée directement), traitement sharp (4 096 px max, miniature, PNG transparent pour le détourage)
+      ─▶ nouvelle image `origin = 'ai'`, `ai_generated = true`, liée à sa génération et à sa photo d'origine
+      ─▶ débit définitif — ou remboursement intégral en cas d'échec
+```
+Durée observée : de 1 à quelques dizaines de secondes ; la page autorise 120 s (`maxDuration`). Mention « Généré par IA » sur l'image et sur les visuels qui en dérivent (transparence, règlement européen sur l'IA).
+
+### 4.3 Opérations longues (vidéo, sous-titres) — asynchrone
 ```
 UI ─▶ Server Action : valide, réserve les crédits, insère un job `queued`
 Worker : prend le job (SKIP LOCKED), met à jour progress 0→100 %, écrit le fichier dans Storage
