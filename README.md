@@ -29,7 +29,7 @@ Seul écart notable par rapport à la stack envisagée : **le traitement vidéo 
 ## Décisions attendues de votre part avant la Phase 2
 
 1. **Validation de l'architecture** (ou demandes de modification).
-2. **Hébergement du worker vidéo** : Fly.io (région Paris, simple) ou Scaleway (société française) — recommandation : Fly.io pour le MVP.
+2. ~~Hébergement~~ ✅ **Plan économique retenu** : offres gratuites pendant le développement, puis un serveur UE à ~10 €/mois pour le site et le worker vidéo (voir ARCHITECTURE.md §8.0).
 3. **Modèle IA de rédaction** : Claude Opus 5.5 (qualité maximale) proposé par défaut ; Sonnet 5.5 ou Haiku 5.5 possibles pour réduire les coûts — modifiable à tout moment dans l'admin.
 4. **Nom du projet** (peut attendre la Phase 10 ; seul le nom de domaine est nécessaire en Phase 3).
 5. Plus tard (Phase 8) : prix des offres, crédits mensuels, politique de report des crédits, essai gratuit oui/non.

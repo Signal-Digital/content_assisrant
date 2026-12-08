@@ -69,7 +69,7 @@
 | E-mails | **Resend** (ou Brevo, société française) en SMTP personnalisé pour Supabase Auth | Le SMTP par défaut de Supabase est limité à quelques e-mails/heure : inutilisable en production. |
 | Anti-abus | **Upstash Redis** (limitation de débit) + **Cloudflare Turnstile** (captcha inscription) | Offres gratuites suffisantes au démarrage. |
 | Observabilité | **Sentry** (erreurs) + logs structurés **pino** + tables `audit_logs` / `ai_usage_logs` | |
-| Hébergement | **Vercel Pro** (web) + **Fly.io (Paris) ou Scaleway** (worker) | ⚠️ Le plan Vercel gratuit (Hobby) interdit l'usage commercial : **Vercel Pro obligatoire** en production. |
+| Hébergement | **Démarrage : un serveur UE (Hetzner/Scaleway) avec Docker** pour le site et le worker. **Croissance : Vercel Pro** (web) + worker dédié | Le plan Vercel gratuit (Hobby) interdit l'usage commercial : il ne sert qu'aux aperçus de développement. |
 | Monorepo | **pnpm workspaces + Turborepo** | Partage des types et schémas de validation entre le site et le worker. |
 | Validation | **Zod** (formulaires, API, réponses IA) | |
 | Tests | **Vitest** (unitaires), **Playwright** (parcours), **pgTAP** (politiques RLS) | |
@@ -245,7 +245,18 @@ Pourquoi réserver avant ? Si l'on débitait seulement après coup, deux génér
 
 ## 8. Coûts prévisionnels
 
-### 8.1 Coûts fixes mensuels (infrastructure)
+### 8.0 Plan retenu : démarrage économique (validé)
+
+| Étape | Hébergement | Coût mensuel estimé |
+|---|---|---|
+| Développement (Phases 2–9) | Offres gratuites (Supabase Free, Vercel Hobby pour les aperçus, Sentry, Upstash, Resend) | **≈ 0 €** + 30–55 € ponctuels (crédits IA de test, domaine) |
+| Bêta / premiers clients | Un serveur loué en UE (Hetzner ou Scaleway, Docker) hébergeant le site **et** le worker vidéo ; Supabase Free | **≈ 10–15 €** |
+| Premier client payant | Passage à **Supabase Pro** (sauvegardes, stockage vidéo) | **≈ 35 €** |
+| Croissance | Vercel Pro + worker dédié (tableau ci-dessous) | **≈ 60–90 $** puis plus |
+
+Le code reste identique dans tous les cas (application conteneurisée) : seul l'hébergement change. Les coûts IA sont variables, payés d'avance par les abonnements et plafonnés par les crédits et des limites de dépense chez chaque fournisseur. Exception : les clients « accompagnement », dont la consommation est à votre charge (plafond de crédits à fixer).
+
+### 8.1 Coûts fixes mensuels (infrastructure, configuration « confort »)
 
 | Poste | Démarrage (0–50 clients) | Croissance (~200–500 clients) |
 |---|---|---|

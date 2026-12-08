@@ -12,10 +12,10 @@
 | 4 | Tableau de bord | 2 j | — |
 | 5 | Générateur IA (idées + rédaction) | 4–5 j | Clé API Anthropic, Upstash |
 | 6 | Studio photo | 5–7 j | Clé fournisseur images IA |
-| 7 | Studio vidéo | 8–10 j | Hébergeur worker, clé transcription |
+| 7 | Studio vidéo | 8–10 j | Clé transcription (le worker est testé dans l'environnement de développement) |
 | 8 | Abonnements et crédits | 4–5 j | Compte Stripe (mode test) |
 | 9 | Administration | 4–5 j | — |
-| 10 | Tests, sécurité, mise en production | 4–6 j | Supabase production, Vercel Pro, Stripe live, textes légaux |
+| 10 | Tests, sécurité, mise en production | 4–6 j | Supabase production, serveur UE (Hetzner/Scaleway), Stripe live, textes légaux |
 | **Total** | | **≈ 36–48 jours** (soit environ 2 à 3 mois calendaires selon le rythme des validations) | |
 
 > Note : le moteur de crédits (réservation/capture) est posé dès la **Phase 5**, car toute opération IA doit être décomptée. La Phase 8 y branche Stripe et les attributions mensuelles. En attendant, des crédits de test seront attribués manuellement — **cela vous sera signalé comme provisoire**.
@@ -81,7 +81,7 @@
 ## Phase 10 — Tests, sécurité, mise en production
 - Revue de sécurité complète, tests de charge légers, revue RLS, dépendances à jour.
 - Export / suppression RGPD, purge automatique, sauvegardes externes testées (restauration réelle).
-- Environnement de production (Supabase prod, Vercel Pro, domaine, Stripe live), monitoring et alertes.
+- Environnement de production économique (serveur UE avec Docker pour le site et le worker, Supabase — Pro dès le premier client payant —, domaine, Stripe live), monitoring et alertes.
 - Pages légales (fournies/validées par vous), checklist de lancement.
 
 ---
