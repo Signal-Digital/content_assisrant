@@ -6,7 +6,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="grid min-h-dvh lg:grid-cols-2">
       <aside className="hidden flex-col justify-between bg-navy p-10 text-white lg:flex">
         <Link href="/" className="w-fit">
-          <BrandLogo />
+          <BrandLogo tagline />
         </Link>
         <div className="max-w-md space-y-4">
           <p className="text-3xl font-semibold leading-tight">

@@ -1,5 +1,6 @@
-# Content Assistant (nom provisoire)
+# Brio — Vos réseaux sociaux, avec brio.
 
+Nom commercial : **Brio** (domaine prévu : getbrio.fr). Ancien nom de code : « Content Assistant ».
 Plateforme SaaS permettant aux commerçants, artisans et petites entreprises de créer leur contenu marketing pour **Instagram, TikTok et LinkedIn** grâce à l'intelligence artificielle : idées de publications, rédaction, visuels et montages vidéo simples à partir de leurs propres médias.
 
 ## État du projet

@@ -2,16 +2,17 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { APP_NAME } from "@/components/layout/brand-logo";
+import { APP_NAME, APP_TAGLINE } from "@/config/brand";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+  title: { default: `${APP_NAME} — ${APP_TAGLINE}`, template: `%s · ${APP_NAME}` },
   description:
     "Créez vos idées, textes, visuels et vidéos pour Instagram, TikTok et LinkedIn grâce à l'intelligence artificielle.",
+  applicationName: APP_NAME,
   robots: { index: false, follow: false },
 };
 

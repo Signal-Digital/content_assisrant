@@ -1,6 +1,6 @@
 # ARCHITECTURE — SaaS de création de contenu marketing par IA
 
-> Nom de code provisoire : **Content Assistant** (nom commercial à définir).
+> Nom commercial : **Brio** (slogan « Vos réseaux sociaux, avec brio. », domaine prévu getbrio.fr). Logo : `apps/web/src/components/layout/brand-logo.tsx` ; nom et slogan : `apps/web/src/config/brand.ts`.
 > Statut : **Phase 1 — proposition à valider**. Aucun code applicatif n'a encore été écrit.
 > Date de l'analyse : décembre 2026. Les prix cités sont indicatifs et doivent être revérifiés à l'ouverture des comptes.
 
