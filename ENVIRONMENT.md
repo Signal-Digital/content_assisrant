@@ -43,11 +43,12 @@ Le fichier `apps/web/.env.example` (sans aucune valeur secrète) sert de modèle
 ### Projet Supabase de recette (staging)
 - URL : `https://vmaezubwrctcxmeznfgb.supabase.co` — région `eu-west-1` (Irlande, UE).
 - Migrations appliquées via `supabase/scripts/apply-remote.py` (jeton d'accès personnel `sbp_…`, stocké dans les secrets de l'environnement de développement, jamais dans le dépôt).
-- Authentification (réglée par l'API de gestion) : mot de passe 8 caractères minimum avec lettres et chiffres ; URL du site `https://contentassisrant-web.vercel.app` ; redirections autorisées : ce site et `http://localhost:3000`.
+- Authentification (réglée par l'API de gestion) : mot de passe 8 caractères minimum avec lettres et chiffres ; URL du site `https://www.getbrio.fr` ; redirections autorisées : `https://www.getbrio.fr`, `https://getbrio.fr`, `https://contentassisrant-web.vercel.app` et `http://localhost:3000`.
 
 ### Préproduction en ligne (Vercel, offre Hobby gratuite)
 - Projet `content_assisrant-web` (équipe Signal Digital), dossier racine `apps/web`, déployé automatiquement à chaque envoi sur la branche suivie.
-- Adresse : https://contentassisrant-web.vercel.app
+- Adresse : **https://www.getbrio.fr** (domaine acheté chez OVH ; `getbrio.fr` redirige vers `www`, certificat HTTPS géré par Vercel). L'adresse technique https://contentassisrant-web.vercel.app reste active.
+- DNS chez OVH : `@` A `216.198.79.1` ; `www` CNAME `33f1001954a10711.vercel-dns-017.com.` ; enregistrements MX / SPF d'OVH conservés pour les e-mails.
 - Variables : `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (valeurs publiques, type « Config »). Toute modification d'une variable exige un redéploiement.
 - Variables secrètes (type « Secret », environnements Production et Preview) : `ANTHROPIC_API_KEY` (clé dédiée à ce projet, créée dans la console Anthropic) et `SUPABASE_SECRET_KEY` (Supabase → Settings → API Keys → Secret key). Elles ne sont jamais copiées dans la conversation ni dans le dépôt.
 - **E-mails d'authentification** : envoyés par le SMTP par défaut de Supabase (en anglais, limité à quelques envois par heure, adresses fictives refusées). Les modèles en français exigent un SMTP personnalisé : à brancher avec Resend dès que le nom de domaine est acheté.

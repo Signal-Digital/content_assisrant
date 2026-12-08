@@ -10,7 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:live": "E2E_BASE_URL=https://contentassisrant-web.vercel.app playwright test"
+    "test:e2e:live": "E2E_BASE_URL=https://www.getbrio.fr playwright test"
   },
   "dependencies": {
     "@content-assistant/ai": "workspace:*",
