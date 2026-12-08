@@ -105,6 +105,7 @@
 - **Équipe** (rôles), **Réglages** (crédits offerts à l'inscription, taux dollar → euro), **Journal** : chaque action d'administration est tracée (qui, quoi, avant / après, adresse IP chiffrée).
 - Base : migrations 010 et 011 (statistiques calculées dans la base, ajustement de crédits, recherche d'utilisateur par e-mail), toutes réservées au serveur — 18 contrôles SQL + 3 dans les tests d'isolation.
 - **Vérifié** : 6 parcours Playwright contre Supabase réel, avec une **vraie double authentification** (code calculé comme une application, mauvais code refusé, code redemandé à la connexion suivante), crédits ±, accompagnement, suspension qui bloque réellement la génération d'idées, offres, coûts, réglages, rôle support ; toute la suite (51 parcours), les tests SQL et unitaires repassent.
+- **Vérifié en ligne le 2026-12-08** : premier compte administrateur activé sur www.getbrio.fr avec une vraie application d'authentification (double authentification validée, session sécurisée confirmée en base).
 - **Non fait volontairement** : le choix du modèle Claude par action reste en lecture seule dans l'admin, car un changement de modèle ne peut pas être testé ici sans clé Anthropic ; il se fait en base par l'équipe technique après un test réel.
 
 ## Phase 10 — Tests, sécurité, mise en production
