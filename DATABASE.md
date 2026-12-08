@@ -79,7 +79,6 @@ erDiagram
 |---|---|---|
 | id | uuid PK | |
 | name | text | |
-| slug | text unique | |
 | status | org_status | |
 | access_mode | access_mode | dérivé de l'abonnement ; `included` pour l'accompagnement |
 | storage_used_bytes | bigint | mis à jour par trigger |
@@ -302,7 +301,9 @@ erDiagram
 
 ## 4. Sécurité au niveau des lignes (RLS)
 
-RLS **activé sur toutes les tables** du schéma `public`.
+RLS **activé sur toutes les tables** du schéma `public`. Aucun accès n'est accordé par défaut : chaque migration accorde explicitement `SELECT` et les seules colonnes modifiables (`GRANT UPDATE (colonne)`) au rôle `authenticated`. Les colonnes sensibles (`platform_role`, `status`, `access_mode`…) ne sont donc modifiables que par le serveur.
+
+**État :** migration `20261208120000_identity.sql` (profils, entreprises, membres, journal d'audit, création automatique à l'inscription) écrite et couverte par `supabase/tests/001_identity_rls.test.sql` (26 contrôles).
 
 Fonctions d'aide (`SECURITY DEFINER`, `STABLE`, `search_path` fixé) :
 ```sql
@@ -344,7 +345,7 @@ Politique sur `storage.objects` : accès autorisé si le **premier segment du ch
 `(storage.foldername(name))[1]::uuid` → `is_org_member(...)`.
 
 ### Tests
-Chaque politique est couverte par des tests **pgTAP** (`supabase/tests/`) : utilisateur A vs B, utilisateur suspendu, tentative d'écriture sur les tables de crédits, tentative d'élévation de `platform_role`.
+Chaque politique est couverte par des tests SQL (`supabase/tests/`, lancés par `pnpm db:test` et en CI sur un Postgres 16 vierge) : utilisateur A vs B, utilisateur suspendu, tentative d'écriture sur les tables de crédits, tentative d'élévation de `platform_role`.
 
 ---
 

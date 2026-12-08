@@ -1,0 +1,14 @@
+node_modules/
+.turbo/
+.next/
+dist/
+coverage/
+*.log
+.DS_Store
+.env
+.env*.local
+!.env.example
+playwright-report/
+test-results/
+supabase/.temp/
+supabase/.branches/

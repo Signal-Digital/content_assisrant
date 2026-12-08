@@ -7,7 +7,7 @@
 | Phase | Contenu | Durée estimée | Accès requis de votre part avant de démarrer |
 |---|---|---|---|
 | 1 | Analyse et architecture | ✅ Ce document | — |
-| 2 | Socle technique | 2–3 j | Projet Supabase (staging), compte Vercel, compte Sentry |
+| 2 | Socle technique ✅ (en validation) | 2–3 j | Projet Supabase (staging), compte Vercel, compte Sentry |
 | 3 | Authentification et entreprises | 3–4 j | Nom de domaine + Resend, Turnstile |
 | 4 | Tableau de bord | 2 j | — |
 | 5 | Générateur IA (idées + rédaction) | 4–5 j | Clé API Anthropic, Upstash |

@@ -7,7 +7,8 @@ Plateforme SaaS permettant aux commerçants, artisans et petites entreprises de 
 | Phase | Statut |
 |---|---|
 | 1 — Analyse et architecture | ✅ Proposition rédigée — **en attente de votre validation** |
-| 2 à 10 | ⏳ Non commencées |
+| 2 — Socle technique | ✅ Réalisée — en attente de votre validation |
+| 3 à 10 | ⏳ Non commencées |
 
 Aucun code applicatif n'existe encore. Aucune intégration externe n'a été testée à ce stade.
 
@@ -34,6 +35,31 @@ Seul écart notable par rapport à la stack envisagée : **le traitement vidéo 
 4. **Nom du projet** (peut attendre la Phase 10 ; seul le nom de domaine est nécessaire en Phase 3).
 5. Plus tard (Phase 8) : prix des offres, crédits mensuels, politique de report des crédits, essai gratuit oui/non.
 
-## Démarrage (sera complété en Phase 2)
+## Structure
 
-Les instructions d'installation et de lancement seront ajoutées ici dès l'initialisation du projet.
+```
+apps/web          Application Next.js (interface + serveur)
+apps/worker       Worker média FFmpeg (Phase 7)
+packages/shared   Types et libellés partagés
+supabase/         Migrations SQL, tests des règles de sécurité
+```
+
+## Démarrage (développeur)
+
+Prérequis : Node.js 22, pnpm 10, Postgres 16 (pour les tests de base de données).
+
+```bash
+pnpm install
+cp apps/web/.env.example apps/web/.env.local   # puis compléter
+pnpm dev                                       # http://localhost:3000
+```
+
+| Commande | Rôle |
+|---|---|
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Contrôles de qualité |
+| `pnpm build` | Compilation de production |
+| `pnpm db:test` | Applique les migrations sur un Postgres vierge et vérifie l'isolation entre entreprises |
+
+Point de contrôle technique : `GET /api/health` indique si l'application joint Supabase.
+
+> Environnement de développement cloud uniquement : le serveur Node doit être lancé avec `NODE_USE_ENV_PROXY=1` pour passer par le proxy réseau. Inutile en production.

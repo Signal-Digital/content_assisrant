@@ -18,8 +18,9 @@
 |---|---|---|---|
 | `NEXT_PUBLIC_SITE_URL` | non | 2 | URL publique du site |
 | `NEXT_PUBLIC_SUPABASE_URL` | non | 2 | URL du projet Supabase |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | non (publique par conception, protégée par RLS) | 2 | Clé publique Supabase |
-| `SUPABASE_SERVICE_ROLE_KEY` | **OUI** | 2 | Accès serveur complet — jamais côté navigateur |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | non (publique par conception, protégée par RLS) | 2 | Clé « Publishable » Supabase (`sb_publishable_…`) |
+| `SUPABASE_SECRET_KEY` | **OUI** | 3+ | Clé « Secret » Supabase (`sb_secret_…`), accès serveur complet — jamais côté navigateur |
+| `LOG_LEVEL` | non | 2 | Niveau de journalisation (`info` par défaut) |
 | `SENTRY_DSN` / `SENTRY_AUTH_TOKEN` | DSN non / token **oui** | 2 | Suivi des erreurs |
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | non / **oui** | 3 | Anti-robot |
 | `RESEND_API_KEY` | **OUI** | 3 | E-mails (aussi configuré comme SMTP dans Supabase Auth) |
@@ -32,11 +33,15 @@
 | `CRON_SECRET` | **OUI** | 5/8 | Protection des tâches planifiées |
 
 ### Worker média
-`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY` / `OPENAI_API_KEY`, `SENTRY_DSN`, `WORKER_CONCURRENCY`, `WORKER_ID`.
+`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FAL_KEY` / `OPENAI_API_KEY`, `SENTRY_DSN`, `WORKER_CONCURRENCY`, `WORKER_ID`.
 
 > Les **prix, crédits et coûts d'opérations ne sont pas des variables d'environnement** : ils sont en base et modifiables dans l'administration.
 
-Un fichier `.env.example` (sans aucune valeur secrète) sera fourni en Phase 2 ; les fichiers `.env*.local` seront exclus de Git.
+Le fichier `apps/web/.env.example` (sans aucune valeur secrète) sert de modèle ; les fichiers `.env*.local` sont exclus de Git.
+
+### Projet Supabase de recette (staging)
+- URL : `https://vmaezubwrctcxmeznfgb.supabase.co` — région UE.
+- Réglages de création : Data API activée, accès automatique aux nouvelles tables **désactivé** (les accès sont accordés explicitement dans les migrations), RLS automatique **activé**.
 
 ## 3. Comptes à créer — démarches détaillées
 
