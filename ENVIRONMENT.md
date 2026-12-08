@@ -40,7 +40,8 @@
 Le fichier `apps/web/.env.example` (sans aucune valeur secrète) sert de modèle ; les fichiers `.env*.local` sont exclus de Git.
 
 ### Projet Supabase de recette (staging)
-- URL : `https://vmaezubwrctcxmeznfgb.supabase.co` — région UE.
+- URL : `https://vmaezubwrctcxmeznfgb.supabase.co` — région `eu-west-1` (Irlande, UE).
+- Migrations appliquées via `supabase/scripts/apply-remote.py` (jeton d'accès personnel `sbp_…`, stocké dans les secrets de l'environnement de développement, jamais dans le dépôt).
 - Réglages de création : Data API activée, accès automatique aux nouvelles tables **désactivé** (les accès sont accordés explicitement dans les migrations), RLS automatique **activé**.
 
 ## 3. Comptes à créer — démarches détaillées

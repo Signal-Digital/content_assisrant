@@ -303,7 +303,7 @@ erDiagram
 
 RLS **activé sur toutes les tables** du schéma `public`. Aucun accès n'est accordé par défaut : chaque migration accorde explicitement `SELECT` et les seules colonnes modifiables (`GRANT UPDATE (colonne)`) au rôle `authenticated`. Les colonnes sensibles (`platform_role`, `status`, `access_mode`…) ne sont donc modifiables que par le serveur.
 
-**État :** migration `20261208120000_identity.sql` (profils, entreprises, membres, journal d'audit, création automatique à l'inscription) écrite et couverte par `supabase/tests/001_identity_rls.test.sql` (26 contrôles).
+**État :** migration `20261208120000_identity.sql` (profils, entreprises, membres, journal d'audit, création automatique à l'inscription) écrite, couverte par `supabase/tests/001_identity_rls.test.sql` (26 contrôles) et **appliquée sur le projet de recette** (isolation revérifiée sur la vraie base, accès anonyme refusé par l'API).
 
 Fonctions d'aide (`SECURITY DEFINER`, `STABLE`, `search_path` fixé) :
 ```sql
