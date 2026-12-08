@@ -45,9 +45,12 @@
 - **Reporté** : e-mails en français (exige un SMTP personnalisé → Resend + domaine), captcha Turnstile (clés à créer), export / suppression RGPD (Phase 10).
 - Les e-mails d'inscription et de réinitialisation ne sont pas testables automatiquement avec le SMTP par défaut de Supabase (adresses fictives refusées) : à tester manuellement avec une vraie adresse.
 
-## Phase 4 — Tableau de bord
-- Cartes : crédits disponibles, dernières créations, idées recommandées, publications finalisées, abonnement, consommation de crédits (graphique).
-- États vides pédagogiques pour les nouveaux clients.
+## Phase 4 — Tableau de bord ✅
+- Cartes : crédits disponibles, dernières créations, idées recommandées, publications finalisées, abonnement, consommation de crédits (graphique 30 jours, avec tableau accessible).
+- États vides pédagogiques et « premiers pas » pour les nouveaux clients.
+- Base de données posée en avance pour les phases suivantes : offres, abonnements, **moteur de crédits complet** (réservation → capture / remboursement, idempotence, grand livre en ajout seul, libération des réservations orphelines), idées et publications.
+- **Vérifié** : 78 contrôles SQL (dont 26 sur les crédits et 9 sur les contenus) ; 16 parcours Playwright contre Supabase réel, dont l'affichage de données réelles injectées et l'étanchéité entre entreprises.
+- Aucune offre ni aucun coût n'est encore saisi : ils seront définis avec vous en Phase 8 (offres) et Phase 5 (coût de chaque opération IA). D'ici là, les comptes affichent 0 crédit et « Aucune offre ».
 
 ## Phase 5 — Générateur IA
 - Couche `packages/ai` (adaptateur Anthropic, prompts versionnés, sorties JSON validées).

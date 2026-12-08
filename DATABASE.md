@@ -193,6 +193,8 @@ erDiagram
 | reason | text | obligatoire pour ajustements admin |
 | created_at | | |
 
+> **Implémenté en Phase 4** (`20261209090000_credits.sql`). Précision par rapport à la conception : chaque ligne du grand livre porte `amount` (variation du solde **disponible**) et `credits` (nombre de crédits concernés, toujours positif). `reserve` : amount −coût ; `capture` : amount 0 ; `release` : amount +coût. La somme des `amount` est donc toujours égale au solde disponible (vérifié par les tests). La consommation affichée au tableau de bord est la somme des `credits` des lignes `capture`. Le grand livre refuse toute modification (déclencheur), même du serveur. La capture et le remboursement passent par une fonction interne commune `credits_settle`.
+
 **Fonctions SQL (`SECURITY DEFINER`, exécutables uniquement par `service_role`)**
 
 | Fonction | Rôle |
@@ -243,6 +245,8 @@ erDiagram
 **`provider_pricing`** — tarifs fournisseurs (pour estimer `cost_usd`, modifiable en admin) : `provider`, `model`, `unit`, `price_usd`, `valid_from`.
 
 ### 3.4 Contenus
+
+> **Implémenté en Phase 4** (`20261209100000_content.sql`) : `content_ideas` et `posts` (avec `finalized_at` tenu à jour automatiquement). `post_variants` et `post_media` viendront en Phase 5–6. Les membres d'une entreprise active créent et modifient les contenus ; pas de suppression définitive côté client (corbeille via `deleted_at`) ; l'auteur est renseigné automatiquement et ne peut pas être usurpé ; une publication ne peut être liée qu'à une idée de la même entreprise.
 
 **`content_ideas`**
 | id | organization_id | created_by | title | description | platform (social_platform) | format (content_format) | objective | hook (accroche) | creation_tip (recommandation) | status (idea_status) | is_favorite | generation_batch_id | ai_usage_log_id | created_at, updated_at, deleted_at |

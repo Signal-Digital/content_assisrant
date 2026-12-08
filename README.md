@@ -9,8 +9,9 @@ Plateforme SaaS permettant aux commerçants, artisans et petites entreprises de 
 |---|---|
 | 1 — Analyse et architecture | ✅ Proposition rédigée — **en attente de votre validation** |
 | 2 — Socle technique | ✅ Réalisée |
-| 3 — Authentification et entreprises | ✅ Réalisée — en attente de votre validation |
-| 4 à 10 | ⏳ Non commencées |
+| 3 — Authentification et entreprises | ✅ Réalisée |
+| 4 — Tableau de bord | ✅ Réalisée — en attente de votre validation |
+| 5 à 10 | ⏳ Non commencées |
 
 Intégration réellement testée : **Supabase** (base, authentification, stockage) sur le projet de recette.
 Pas encore branchés : envoi d'e-mails personnalisés (Resend), captcha (Turnstile), IA, Stripe.

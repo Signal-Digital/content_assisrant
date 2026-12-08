@@ -50,6 +50,10 @@ export async function deleteTestUsers() {
       where u.email like '%@${E2E_DOMAIN}');
     delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
     delete from auth.users where email like '%@${E2E_DOMAIN}';`);
+  // Données de référence créées pour les tests (offre et coût d'opération fictifs).
+  await sql(`
+    delete from public.plans where code like 'e2e-%';
+    delete from public.credit_operation_costs where operation_key like 'e2e.%';`);
 }
 
 export async function orgOf(email: string) {
@@ -59,4 +63,45 @@ export async function orgOf(email: string) {
     join public.brand_profiles b on b.organization_id = o.id
     where u.email = ${lit(email)}`);
   return rows[0]!;
+}
+
+/** Remplit le compte « claire » : crédits, abonnement, consommation, idées et publications. */
+export async function seedDashboardData(email: string) {
+  await sql(`
+    do $$
+    declare
+      org uuid := (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+                   where u.email = ${lit(email)});
+      r uuid;
+    begin
+      insert into public.credit_operation_costs (operation_key, label, credits)
+        values ('e2e.operation', 'Opération de test', 3) on conflict do nothing;
+      insert into public.plans (code, name, monthly_credits) values ('e2e-pro', 'Offre E2E', 50)
+        on conflict (code) do nothing;
+      insert into public.subscriptions (organization_id, plan_id, source, status, current_period_end)
+        select org, id, 'manual', 'active', '2027-01-15T12:00:00Z' from public.plans where code = 'e2e-pro';
+
+      perform public.credits_grant(org, 50, 'grant_subscription', 'e2e-facture');
+      r := public.credits_reserve(org, 'e2e.operation', 'e2e-op-1');
+      perform public.credits_capture(r);
+      r := public.credits_reserve(org, 'e2e.operation', 'e2e-op-2');
+      perform public.credits_capture(r);
+      r := public.credits_reserve(org, 'e2e.operation', 'e2e-op-3'); -- en cours
+
+      insert into public.content_ideas (organization_id, title, platform, format, hook, is_favorite, created_at) values
+        (org, 'Les coulisses de l''atelier', 'instagram', 'reel', 'Vous ne devinerez jamais…', false, now() - interval '2 hours'),
+        (org, 'Trois conseils d''entretien', 'linkedin', 'carousel', null, true, now() - interval '1 day');
+      insert into public.posts (organization_id, platform, title, status) values
+        (org, 'instagram', 'Nouvelle collection d''hiver', 'final'),
+        (org, 'tiktok', 'Avant / après', 'draft');
+      update public.brand_profiles set onboarding_completed_at = now() where organization_id = org;
+    end $$;`);
+}
+
+/** Marque l'assistant d'accueil comme terminé (pour tester le tableau de bord directement). */
+export async function completeOnboarding(email: string) {
+  await sql(`
+    update public.brand_profiles set onboarding_completed_at = now()
+    where organization_id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+                             where u.email = ${lit(email)});`);
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { ArrowRight, Building2 } from "lucide-react";
+import { ArrowRight, Building2, CreditCard, FileCheck2, Lightbulb, PenLine, Coins } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +12,19 @@ import { QueryToast } from "@/components/layout/query-toast";
 import { navigation } from "@/config/navigation";
 import { canEditOrganization, requireUser } from "@/lib/auth";
 import { brandCompletion, getBrandProfile } from "@/features/brand/queries";
+import { getDashboardData } from "@/features/dashboard/queries";
+import { ConsumptionChart } from "@/features/dashboard/components/consumption-chart";
+import {
+  EmptyState,
+  FirstSteps,
+  IdeasList,
+  RecentPostsList,
+  SectionCard,
+  StatTile,
+  SubscriptionValue,
+  creditsHint,
+  subscriptionHint,
+} from "@/features/dashboard/components/dashboard-blocks";
 
 export const metadata: Metadata = { title: "Tableau de bord" };
 
@@ -21,6 +34,8 @@ export default async function DashboardPage() {
   if (profile && !profile.onboarding_completed_at && canEditOrganization(user)) redirect("/bienvenue");
 
   const completion = brandCompletion(profile);
+  const data = await getDashboardData(user.organization.id);
+  const isNew = data.counts.ideas === 0 && data.counts.finalPosts === 0 && data.counts.drafts === 0 && data.consumedTotal === 0;
   const firstName = user.fullName?.split(" ")[0];
   const modules = navigation[0]!.items.filter((i) => i.href !== "/tableau-de-bord");
 
@@ -34,7 +49,44 @@ export default async function DashboardPage() {
         description={`Que voulez-vous créer aujourd'hui pour ${user.organization.name} ?`}
       />
 
-      {completion < 100 && (
+      <section aria-label="Chiffres clés" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <StatTile
+          testId="stat-credits"
+          label="Crédits disponibles"
+          value={data.wallet.balance.toLocaleString("fr-FR")}
+          hint={creditsHint(data)}
+          icon={Coins}
+          href="/abonnement"
+        />
+        <StatTile
+          testId="stat-abonnement"
+          label="Abonnement"
+          value={<SubscriptionValue data={data} />}
+          hint={subscriptionHint(data)}
+          icon={CreditCard}
+          href="/abonnement"
+        />
+        <StatTile
+          testId="stat-idees"
+          label="Idées en réserve"
+          value={data.counts.ideas.toLocaleString("fr-FR")}
+          hint={data.counts.ideas > 0 ? "Prêtes à être rédigées" : "Aucune idée pour l'instant"}
+          icon={Lightbulb}
+          href="/idees"
+        />
+        <StatTile
+          testId="stat-publications"
+          label="Publications finalisées"
+          value={data.counts.finalPosts.toLocaleString("fr-FR")}
+          hint={`${data.counts.drafts.toLocaleString("fr-FR")} brouillon${data.counts.drafts > 1 ? "s" : ""} en cours`}
+          icon={FileCheck2}
+          href="/bibliotheque"
+        />
+      </section>
+
+      {isNew && <FirstSteps profileDone={completion === 100} />}
+
+      {!isNew && completion < 100 && (
         <Card className="border-turquoise/40">
           <CardHeader className="flex flex-row items-start gap-4 space-y-0">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-turquoise-soft text-turquoise-strong">
@@ -53,6 +105,51 @@ export default async function DashboardPage() {
           </CardContent>
         </Card>
       )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <SectionCard
+          id="consommation"
+          className="lg:col-span-2"
+          title="Consommation de crédits"
+          description={`30 derniers jours · ${data.consumedTotal.toLocaleString("fr-FR")} crédit${data.consumedTotal > 1 ? "s" : ""} utilisé${data.consumedTotal > 1 ? "s" : ""}`}
+        >
+          <ConsumptionChart points={data.consumption} />
+        </SectionCard>
+
+        <SectionCard
+          id="idees-recommandees"
+          title="Idées recommandées"
+          link={data.ideas.length > 0 ? { label: "Toutes les idées", href: "/idees" } : undefined}
+        >
+          {data.ideas.length > 0 ? (
+            <IdeasList ideas={data.ideas} />
+          ) : (
+            <EmptyState
+              icon={Lightbulb}
+              title="Pas encore d'idée"
+              text={`Le générateur proposera des sujets adaptés à ${user.organization.name}, pour chaque réseau.`}
+              action={{ label: "Trouver des idées", href: "/idees" }}
+            />
+          )}
+        </SectionCard>
+      </div>
+
+      <SectionCard
+        id="dernieres-creations"
+        title="Dernières créations"
+        link={data.recentPosts.length > 0 ? { label: "Bibliothèque", href: "/bibliotheque" } : undefined}
+      >
+        {data.recentPosts.length > 0 ? (
+          <RecentPostsList posts={data.recentPosts} />
+        ) : (
+          <EmptyState
+            icon={PenLine}
+            title="Aucune publication pour l'instant"
+            text="Vos textes rédigés, brouillons et publications finalisées apparaîtront ici."
+            action={{ label: "Rédiger une publication", href: "/redaction" }}
+          />
+        )}
+      </SectionCard>
 
       <section aria-labelledby="modules-title" className="space-y-4">
         <h2 id="modules-title" className="text-lg font-semibold">

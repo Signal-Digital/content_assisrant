@@ -110,3 +110,23 @@ export const sectorSuggestions = [
   "Hôtellerie, tourisme",
   "Artisanat d'art",
 ] as const;
+
+export const postStatuses = ["draft", "final", "scheduled", "published"] as const;
+export type PostStatus = (typeof postStatuses)[number];
+
+export const postStatusLabels: Record<PostStatus, string> = {
+  draft: "Brouillon",
+  final: "Finalisée",
+  scheduled: "Programmée",
+  published: "Publiée",
+};
+
+export const subscriptionStatusLabels: Record<string, string> = {
+  trialing: "Période d'essai",
+  active: "Actif",
+  past_due: "Paiement en retard",
+  canceled: "Résilié",
+  unpaid: "Impayé",
+  incomplete: "Paiement à finaliser",
+  paused: "En pause",
+};

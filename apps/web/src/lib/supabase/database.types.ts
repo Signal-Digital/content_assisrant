@@ -1,5 +1,3 @@
-// Fichier généré depuis la base Supabase — ne pas modifier à la main.
-// Régénération : voir supabase/scripts/README.md
 export type Json =
   | string
   | number
@@ -133,6 +131,225 @@ export type Database = {
           },
         ]
       }
+      content_ideas: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          creation_tip: string | null
+          deleted_at: string | null
+          description: string | null
+          format: Database["public"]["Enums"]["content_format"] | null
+          generation_batch_id: string | null
+          hook: string | null
+          id: string
+          is_favorite: boolean
+          objective: string | null
+          organization_id: string
+          platform: Database["public"]["Enums"]["social_platform"] | null
+          status: Database["public"]["Enums"]["idea_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          creation_tip?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          format?: Database["public"]["Enums"]["content_format"] | null
+          generation_batch_id?: string | null
+          hook?: string | null
+          id?: string
+          is_favorite?: boolean
+          objective?: string | null
+          organization_id: string
+          platform?: Database["public"]["Enums"]["social_platform"] | null
+          status?: Database["public"]["Enums"]["idea_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          creation_tip?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          format?: Database["public"]["Enums"]["content_format"] | null
+          generation_batch_id?: string | null
+          hook?: string | null
+          id?: string
+          is_favorite?: boolean
+          objective?: string | null
+          organization_id?: string
+          platform?: Database["public"]["Enums"]["social_platform"] | null
+          status?: Database["public"]["Enums"]["idea_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_ideas_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_ideas_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_operation_costs: {
+        Row: {
+          credits: number
+          is_active: boolean
+          label: string
+          model: string | null
+          model_params: NonNullable<Json>
+          operation_key: string
+          provider: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          credits: number
+          is_active?: boolean
+          label: string
+          model?: string | null
+          model_params?: NonNullable<Json>
+          operation_key: string
+          provider?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          credits?: number
+          is_active?: boolean
+          label?: string
+          model?: string | null
+          model_params?: NonNullable<Json>
+          operation_key?: string
+          provider?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_operation_costs_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_transactions: {
+        Row: {
+          actor_id: string | null
+          amount: number
+          balance_after: number
+          created_at: string
+          credits: number
+          id: string
+          idempotency_key: string | null
+          operation_key: string | null
+          organization_id: string
+          reason: string | null
+          reservation_id: string | null
+          stripe_invoice_id: string | null
+          type: Database["public"]["Enums"]["credit_tx_type"]
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          amount: number
+          balance_after: number
+          created_at?: string
+          credits: number
+          id?: string
+          idempotency_key?: string | null
+          operation_key?: string | null
+          organization_id: string
+          reason?: string | null
+          reservation_id?: string | null
+          stripe_invoice_id?: string | null
+          type: Database["public"]["Enums"]["credit_tx_type"]
+        }
+        Update: {
+          actor_id?: string | null
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          idempotency_key?: string | null
+          operation_key?: string | null
+          organization_id?: string
+          reason?: string | null
+          reservation_id?: string | null
+          stripe_invoice_id?: string | null
+          type?: Database["public"]["Enums"]["credit_tx_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_transactions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_transactions_operation_key_fkey"
+            columns: ["operation_key"]
+            isOneToOne: false
+            referencedRelation: "credit_operation_costs"
+            referencedColumns: ["operation_key"]
+          },
+          {
+            foreignKeyName: "credit_transactions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_wallets: {
+        Row: {
+          balance: number
+          organization_id: string
+          reserved: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          organization_id: string
+          reserved?: number
+          updated_at?: string
+        }
+        Update: {
+          balance?: number
+          organization_id?: string
+          reserved?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_wallets_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -213,6 +430,159 @@ export type Database = {
         }
         Relationships: []
       }
+      plans: {
+        Row: {
+          billing_interval: string
+          code: string
+          created_at: string
+          credit_rollover: string
+          currency: string
+          description: string | null
+          features: NonNullable<Json>
+          id: string
+          is_active: boolean
+          is_public: boolean
+          limits: NonNullable<Json>
+          monthly_credits: number
+          name: string
+          price_cents: number | null
+          rollover_cap: number | null
+          sort_order: number
+          stripe_price_id: string | null
+          stripe_product_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          billing_interval?: string
+          code: string
+          created_at?: string
+          credit_rollover?: string
+          currency?: string
+          description?: string | null
+          features?: NonNullable<Json>
+          id?: string
+          is_active?: boolean
+          is_public?: boolean
+          limits?: NonNullable<Json>
+          monthly_credits?: number
+          name: string
+          price_cents?: number | null
+          rollover_cap?: number | null
+          sort_order?: number
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_interval?: string
+          code?: string
+          created_at?: string
+          credit_rollover?: string
+          currency?: string
+          description?: string | null
+          features?: NonNullable<Json>
+          id?: string
+          is_active?: boolean
+          is_public?: boolean
+          limits?: NonNullable<Json>
+          monthly_credits?: number
+          name?: string
+          price_cents?: number | null
+          rollover_cap?: number | null
+          sort_order?: number
+          stripe_price_id?: string | null
+          stripe_product_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      posts: {
+        Row: {
+          body: string | null
+          created_at: string
+          created_by: string | null
+          cta: string | null
+          deleted_at: string | null
+          finalized_at: string | null
+          format: Database["public"]["Enums"]["content_format"] | null
+          hashtags: string[]
+          hook: string | null
+          id: string
+          idea_id: string | null
+          organization_id: string
+          platform: Database["public"]["Enums"]["social_platform"]
+          published_at: string | null
+          scheduled_for: string | null
+          status: Database["public"]["Enums"]["post_status"]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          cta?: string | null
+          deleted_at?: string | null
+          finalized_at?: string | null
+          format?: Database["public"]["Enums"]["content_format"] | null
+          hashtags?: string[]
+          hook?: string | null
+          id?: string
+          idea_id?: string | null
+          organization_id: string
+          platform: Database["public"]["Enums"]["social_platform"]
+          published_at?: string | null
+          scheduled_for?: string | null
+          status?: Database["public"]["Enums"]["post_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          created_by?: string | null
+          cta?: string | null
+          deleted_at?: string | null
+          finalized_at?: string | null
+          format?: Database["public"]["Enums"]["content_format"] | null
+          hashtags?: string[]
+          hook?: string | null
+          id?: string
+          idea_id?: string | null
+          organization_id?: string
+          platform?: Database["public"]["Enums"]["social_platform"]
+          published_at?: string | null
+          scheduled_for?: string | null
+          status?: Database["public"]["Enums"]["post_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_idea_id_fkey"
+            columns: ["idea_id"]
+            isOneToOne: false
+            referencedRelation: "content_ideas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -255,11 +625,117 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          cancel_at_period_end: boolean
+          created_at: string
+          current_period_end: string | null
+          current_period_start: string | null
+          granted_by: string | null
+          id: string
+          notes: string | null
+          organization_id: string
+          plan_id: string
+          source: Database["public"]["Enums"]["subscription_source"]
+          status: Database["public"]["Enums"]["subscription_status"]
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          granted_by?: string | null
+          id?: string
+          notes?: string | null
+          organization_id: string
+          plan_id: string
+          source: Database["public"]["Enums"]["subscription_source"]
+          status: Database["public"]["Enums"]["subscription_status"]
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cancel_at_period_end?: boolean
+          created_at?: string
+          current_period_end?: string | null
+          current_period_start?: string | null
+          granted_by?: string | null
+          id?: string
+          notes?: string | null
+          organization_id?: string
+          plan_id?: string
+          source?: Database["public"]["Enums"]["subscription_source"]
+          status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      credits_capture: { Args: { p_reservation: string }; Returns: undefined }
+      credits_expire_stale_reservations: {
+        Args: { p_older_than?: string }
+        Returns: number
+      }
+      credits_grant: {
+        Args: {
+          p_actor?: string
+          p_amount: number
+          p_idempotency_key: string
+          p_org: string
+          p_reason?: string
+          p_stripe_invoice_id?: string
+          p_type: Database["public"]["Enums"]["credit_tx_type"]
+        }
+        Returns: string
+      }
+      credits_release: {
+        Args: { p_reason?: string; p_reservation: string }
+        Returns: undefined
+      }
+      credits_reserve: {
+        Args: {
+          p_actor?: string
+          p_idempotency_key: string
+          p_operation_key: string
+          p_org: string
+          p_quantity?: number
+        }
+        Returns: string
+      }
+      credits_settle: {
+        Args: { p_capture: boolean; p_reason?: string; p_reservation: string }
+        Returns: undefined
+      }
       has_org_role: {
         Args: { org: string; roles: Database["public"]["Enums"]["org_role"][] }
         Returns: boolean
@@ -271,10 +747,39 @@ export type Database = {
     }
     Enums: {
       access_mode: "none" | "trial" | "subscription" | "included"
+      content_format:
+        | "post_image"
+        | "carousel"
+        | "reel"
+        | "story"
+        | "video_short"
+        | "text_post"
+        | "article"
+      credit_tx_type:
+        | "grant_subscription"
+        | "grant_manual"
+        | "purchase"
+        | "reserve"
+        | "capture"
+        | "release"
+        | "refund"
+        | "adjustment"
+        | "expiry"
+      idea_status: "new" | "saved" | "used" | "archived"
       org_role: "owner" | "admin" | "member"
       org_status: "active" | "suspended" | "pending_deletion" | "deleted"
       platform_role: "user" | "support" | "admin"
+      post_status: "draft" | "final" | "scheduled" | "published"
       social_platform: "instagram" | "tiktok" | "linkedin"
+      subscription_source: "stripe" | "manual"
+      subscription_status:
+        | "trialing"
+        | "active"
+        | "past_due"
+        | "canceled"
+        | "unpaid"
+        | "incomplete"
+        | "paused"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -403,10 +908,42 @@ export const Constants = {
   public: {
     Enums: {
       access_mode: ["none", "trial", "subscription", "included"],
+      content_format: [
+        "post_image",
+        "carousel",
+        "reel",
+        "story",
+        "video_short",
+        "text_post",
+        "article",
+      ],
+      credit_tx_type: [
+        "grant_subscription",
+        "grant_manual",
+        "purchase",
+        "reserve",
+        "capture",
+        "release",
+        "refund",
+        "adjustment",
+        "expiry",
+      ],
+      idea_status: ["new", "saved", "used", "archived"],
       org_role: ["owner", "admin", "member"],
       org_status: ["active", "suspended", "pending_deletion", "deleted"],
       platform_role: ["user", "support", "admin"],
+      post_status: ["draft", "final", "scheduled", "published"],
       social_platform: ["instagram", "tiktok", "linkedin"],
+      subscription_source: ["stripe", "manual"],
+      subscription_status: [
+        "trialing",
+        "active",
+        "past_due",
+        "canceled",
+        "unpaid",
+        "incomplete",
+        "paused",
+      ],
     },
   },
 } as const
