@@ -207,6 +207,8 @@ erDiagram
 
 ### 3.3 Tâches et consommation IA
 
+> **Implémenté en Phase 5** (`20261209140000_ai_generations.sql`) : `ai_generations` remplace `ai_usage_logs` pour les générations de texte (une ligne par demande : statut `pending`/`succeeded`/`failed`, clé d'idempotence unique par entreprise, réservation de crédits, demande et résultat, version des consignes, modèle réellement utilisé, jetons dont cache, coût estimé, crédits débités, durée, erreur). `ai_model_pricing` remplace `provider_pricing` (tarifs par million de jetons, lisibles par les administrateurs plateforme). Fonction `ai_recent_generations` (service uniquement) pour les limites de débit. `posts` reçoit `hook_options` (accroches proposées) et `generation_id`. `jobs` viendra avec les studios (Phases 6–7).
+
 **`jobs`** — file des opérations longues
 | Colonne | Type | Notes |
 |---|---|---|

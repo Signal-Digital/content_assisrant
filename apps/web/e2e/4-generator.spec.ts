@@ -1,0 +1,114 @@
+import { expect, test } from "@playwright/test";
+import { emailOf, loginAndWait } from "./helpers";
+import { generatorState, latestPostId } from "./supabase-admin";
+
+/**
+ * Générateur IA avec le fournisseur FACTICE déclaré (E2E_FAKE_AI=1) : vérifie les crédits,
+ * le double envoi, le remboursement et l'isolation. Les vrais appels à Claude sont testés
+ * séparément sur le site en ligne (live-ai.spec.ts).
+ */
+test.describe.serial("Générateur de contenus", () => {
+  const gaston = emailOf("gaston");
+
+  test("5 idées sont générées et 2 crédits débités", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/idees");
+    await expect(page.getByTestId("cout-generation")).toContainText("Coût : 2 crédits");
+    await expect(page.getByTestId("cout-generation")).toContainText("Solde : 7");
+
+    await page.getByLabel("Réseau").selectOption("instagram");
+    await page.getByLabel("Thème ou actualité (facultatif)").fill("Galette des rois");
+    await page.getByRole("button", { name: "Proposer 5 idées" }).click();
+    await expect(page.getByRole("button", { name: /Rédaction en cours/ })).toBeDisabled();
+
+    await expect(page.getByText("5 nouvelles idées sont prêtes.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("idee")).toHaveCount(5);
+    await expect(page.getByTestId("cout-generation")).toContainText("Solde : 5");
+
+    const s = await generatorState(gaston);
+    expect(s).toMatchObject({ balance: 5, reserved: 0, generations: 1, captures: 1 });
+  });
+
+  test("un double envoi du formulaire n'est payé qu'une fois", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/idees");
+    // Deux envois immédiats avec la même clé, comme un double clic avant que le bouton ne se bloque.
+    await page.getByTestId("form-idees").evaluate((form: HTMLFormElement) => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await expect(page.getByText("5 nouvelles idées sont prêtes.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("idee")).toHaveCount(10);
+
+    const s = await generatorState(gaston);
+    expect(s).toMatchObject({ balance: 3, generations: 2, captures: 2 });
+  });
+
+  test("une panne du service rembourse les crédits", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/idees");
+    await page.getByLabel("Thème ou actualité (facultatif)").fill("Test [échec]");
+    await page.getByRole("button", { name: "Proposer 5 idées" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Vos crédits n'ont pas été débités" })).toBeVisible({
+      timeout: 20_000,
+    });
+
+    const s = await generatorState(gaston);
+    expect(s).toMatchObject({ balance: 3, reserved: 0, generations: 3, failed: 1, releases: 1 });
+  });
+
+  test("une idée devient une publication modifiable puis finalisée", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/idees");
+    await page.getByTestId("idee").first().getByRole("link", { name: "Rédiger cette idée" }).click();
+    await expect(page).toHaveURL(/\/redaction\?idee=/);
+    await expect(page.getByLabel("Sujet de la publication")).toHaveValue(/Idée test/);
+    await expect(page.getByTestId("cout-generation")).toContainText("Coût : 3 crédits");
+
+    await page.getByRole("button", { name: "Rédiger la publication" }).click();
+    await page.waitForURL(/\/redaction\/[0-9a-f-]{36}\?nouveau=1/, { timeout: 20_000 });
+    await expect(page.getByText("Votre publication est rédigée")).toBeVisible();
+
+    // Choix d'une autre accroche : l'aperçu suit.
+    const hooks = page.getByRole("group", { name: "Accroches proposées" }).getByRole("radio");
+    await expect(hooks).toHaveCount(3);
+    await hooks.nth(1).check();
+    const chosen = await page.getByLabel("Accroche (première ligne)").inputValue();
+    await expect(page.getByTestId("apercu")).toContainText(chosen);
+    await expect(page.getByTestId("compteur")).toContainText("/ 2 200 caractères");
+
+    await page.getByLabel("Hashtags").fill("#lyon patisserie #lyon");
+    await page.getByRole("button", { name: "Marquer comme finalisée" }).click();
+    await expect(page.getByText("Publication finalisée et enregistrée.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId("statut-publication")).toHaveText("Finalisée");
+    await expect(page.getByLabel("Hashtags")).toHaveValue("#lyon #patisserie");
+
+    const s = await generatorState(gaston);
+    // 7 − 2 (idées) − 2 (idées) − 3 (publication) = 0 ; l'échec a été remboursé.
+    expect(s).toMatchObject({ balance: 0, reserved: 0, captures: 3 });
+
+    await page.goto("/bibliotheque?statut=final");
+    await expect(page.getByTestId("liste-publications").getByRole("listitem")).toHaveCount(1);
+    await page.goto("/idees");
+    await expect(page.getByText("Déjà rédigée")).toBeVisible();
+  });
+
+  test("sans crédits suffisants, la génération est bloquée", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/redaction");
+    await expect(page.getByTestId("cout-generation")).toContainText("crédits insuffisants");
+    await expect(page.getByRole("button", { name: "Rédiger la publication" })).toBeDisabled();
+  });
+
+  test("une autre entreprise ne peut pas ouvrir la publication", async ({ page }) => {
+    const id = await latestPostId(gaston);
+    expect(id).toBeTruthy();
+    await loginAndWait(page, "novice");
+    await page.goto(`/redaction/${id}`);
+    await expect(page.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+    await expect(page.getByTestId("editeur-publication")).toHaveCount(0);
+    await page.goto("/bibliotheque");
+    await expect(page.getByText("Votre bibliothèque est vide")).toBeVisible();
+  });
+});

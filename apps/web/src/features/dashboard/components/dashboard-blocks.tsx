@@ -202,12 +202,12 @@ export function IdeasList({ ideas }: { ideas: DashboardData["ideas"] }) {
 }
 
 /** Premiers pas, affichés tant que l'entreprise n'a encore rien créé. */
-export function FirstSteps({ profileDone }: { profileDone: boolean }) {
+export function FirstSteps({ profileDone, hasIdeas, hasPosts }: { profileDone: boolean; hasIdeas: boolean; hasPosts: boolean }) {
   const steps = [
     { done: true, label: "Créer votre compte", href: null },
     { done: profileDone, label: "Compléter le profil de votre entreprise", href: "/entreprise" },
-    { done: false, label: "Trouver vos premières idées de publications", href: "/idees" },
-    { done: false, label: "Rédiger votre première publication", href: "/redaction" },
+    { done: hasIdeas, label: "Trouver vos premières idées de publications", href: "/idees" },
+    { done: hasPosts, label: "Rédiger votre première publication", href: "/redaction" },
     { done: false, label: "Créer un visuel ou une vidéo", href: "/studio-photo" },
   ];
   const doneCount = steps.filter((s) => s.done).length;

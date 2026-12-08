@@ -149,13 +149,18 @@ Les URL de l'espace client sont **en français** (`/tableau-de-bord`, `/studio-p
 
 ### 4.2 Génération de texte (idées, publications) — synchrone
 ```
-UI ─▶ Server Action
-      1. Valide l'entrée (Zod), limite de débit, organisation active
-      2. credits_reserve(org, 'ideas.generate', clé_idempotence)   ← refuse si solde insuffisant
-      3. Appel Claude (prompt système avec profil entreprise, sortie JSON validée)
-      4a. Succès → enregistre les idées + credits_capture(réservation) + journal d'usage IA
-      4b. Échec  → credits_release(réservation) (remboursement automatique) + journal d'erreur
+UI (clé d'idempotence fournie par le serveur, renouvelée après chaque réponse)
+ ─▶ Server Action (features/generator/actions.ts)
+      1. Valide l'entrée (Zod), entreprise active, profil suffisant
+      2. Rejeu : si la clé est connue, renvoie le résultat déjà payé (double clic)
+      3. Limites de débit en base (ai_recent_generations)
+      4. ai_generations « pending » (unique par entreprise + clé)
+      5. credits_reserve(org, opération, 'gen:<id>')        ← refuse si solde insuffisant
+      6. Appel Claude (consignes + fiche entreprise en cache, sortie JSON validée, repli serveur)
+      7a. Succès → enregistre idées / publication + credits_capture + jetons, coût, durée
+      7b. Échec  → credits_release (remboursement intégral) + code d'erreur journalisé
 ```
+Le modèle et ses réglages (effort, jetons max) sont lus dans `credit_operation_costs`. En tests locaux, un fournisseur factice déclaré remplace Claude (`E2E_FAKE_AI=1`, refusé sur Vercel).
 
 ### 4.3 Opérations longues (vidéo, sous-titres, IA image) — asynchrone
 ```

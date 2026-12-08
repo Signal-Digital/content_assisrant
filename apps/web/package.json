@@ -9,9 +9,11 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:live": "E2E_BASE_URL=https://contentassisrant-web.vercel.app playwright test"
   },
   "dependencies": {
+    "@content-assistant/ai": "workspace:*",
     "@content-assistant/shared": "workspace:*",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",

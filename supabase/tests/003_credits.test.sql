@@ -42,7 +42,8 @@ select pg_temp.assert_true(
 
 insert into public.credit_operation_costs (operation_key, label, credits) values
   ('post.generate', 'Rédaction d''une publication', 3),
-  ('ideas.generate', 'Génération d''idées', 2);
+  ('ideas.generate', 'Génération d''idées', 2)
+  on conflict (operation_key) do update set credits = excluded.credits, is_active = true;
 insert into public.plans (code, name, monthly_credits, is_public) values ('essai', 'Offre test', 100, true);
 
 -- ---------------------------------------------------------------------------

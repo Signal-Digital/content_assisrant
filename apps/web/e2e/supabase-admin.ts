@@ -105,3 +105,41 @@ export async function completeOnboarding(email: string) {
     where organization_id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by
                              where u.email = ${lit(email)});`);
 }
+
+/** Compte prêt à générer : profil d'entreprise rempli et crédits offerts. */
+export async function seedGeneratorAccount(email: string, credits: number) {
+  await sql(`
+    do $$
+    declare
+      org uuid := (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+                   where u.email = ${lit(email)});
+    begin
+      update public.brand_profiles set
+        business_name = 'Pâtisserie Gaston', sector = 'Pâtisserie', location = 'Lyon',
+        description = 'Pâtisserie artisanale de quartier.', social_networks = '{instagram,linkedin}',
+        onboarding_completed_at = now()
+      where organization_id = org;
+      perform public.credits_grant(org, ${credits}, 'grant_manual', 'e2e-generateur', null, 'Crédits de test');
+    end $$;`);
+}
+
+/** État des crédits et des générations d'une entreprise de test. */
+export async function generatorState(email: string) {
+  const rows = await sql<{ balance: number; reserved: number; generations: number; failed: number; captures: number; releases: number }>(`
+    select w.balance, w.reserved,
+      (select count(*)::int from public.ai_generations g where g.organization_id = o.id) as generations,
+      (select count(*)::int from public.ai_generations g where g.organization_id = o.id and g.status = 'failed') as failed,
+      (select count(*)::int from public.credit_transactions t where t.organization_id = o.id and t.type = 'capture') as captures,
+      (select count(*)::int from public.credit_transactions t where t.organization_id = o.id and t.type = 'release') as releases
+    from public.organizations o join auth.users u on u.id = o.created_by
+    join public.credit_wallets w on w.organization_id = o.id
+    where u.email = ${lit(email)}`);
+  return rows[0]!;
+}
+
+export async function latestPostId(email: string) {
+  const rows = await sql<{ id: string }>(`
+    select p.id from public.posts p join public.organizations o on o.id = p.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} order by p.created_at desc limit 1`);
+  return rows[0]?.id;
+}

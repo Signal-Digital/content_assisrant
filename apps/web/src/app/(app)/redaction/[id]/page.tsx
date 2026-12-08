@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, Trash2 } from "lucide-react";
+import { contentFormatLabels, postStatusLabels, type ContentFormat, type PostStatus, type SocialPlatform } from "@content-assistant/shared";
+import { requireUser } from "@/lib/auth";
+import { PageHeader } from "@/components/layout/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FormMessage } from "@/components/forms/form-message";
+import { getPost } from "@/features/generator/queries";
+import { trashPostAction } from "@/features/generator/actions";
+import { PostEditor } from "@/features/generator/components/post-editor";
+
+export const metadata: Metadata = { title: "Publication" };
+
+export default async function PostPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ nouveau?: string }>;
+}) {
+  const user = await requireUser();
+  const { id } = await params;
+  const { nouveau } = await searchParams;
+  const post = await getPost(user.organization.id, id);
+  if (!post) notFound();
+
+  return (
+    <div className="space-y-6">
+      <Button asChild variant="ghost" size="sm" className="-ml-2">
+        <Link href="/bibliotheque">
+          <ArrowLeft aria-hidden /> Bibliothèque
+        </Link>
+      </Button>
+      <PageHeader
+        title={post.title}
+        actions={
+          <form action={trashPostAction}>
+            <input type="hidden" name="id" value={post.id} />
+            <Button type="submit" variant="ghost" size="sm" className="text-destructive">
+              <Trash2 aria-hidden /> Supprimer
+            </Button>
+          </form>
+        }
+      />
+      <div className="flex flex-wrap gap-1.5">
+        <Badge variant={post.status === "final" ? "default" : "secondary"} data-testid="statut-publication">
+          {postStatusLabels[post.status as PostStatus]}
+        </Badge>
+        {post.format && <Badge variant="outline">{contentFormatLabels[post.format as ContentFormat]}</Badge>}
+      </div>
+      {nouveau && (
+        <FormMessage success="Votre publication est rédigée et enregistrée en brouillon. Relisez-la, choisissez l'accroche, puis copiez le texte." />
+      )}
+      <PostEditor
+        post={{
+          id: post.id,
+          title: post.title,
+          platform: post.platform as SocialPlatform,
+          hook: post.hook,
+          hook_options: post.hook_options,
+          body: post.body,
+          cta: post.cta,
+          hashtags: post.hashtags,
+          status: post.status,
+        }}
+      />
+    </div>
+  );
+}

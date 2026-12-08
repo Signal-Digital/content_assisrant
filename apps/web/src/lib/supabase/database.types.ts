@@ -14,6 +14,138 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_generations: {
+        Row: {
+          cache_creation_tokens: number | null
+          cache_read_tokens: number | null
+          cost_usd_estimated: number | null
+          created_at: string
+          credits_charged: number | null
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          id: string
+          idempotency_key: string
+          input_tokens: number | null
+          latency_ms: number | null
+          model: string | null
+          operation_key: string
+          organization_id: string
+          output_tokens: number | null
+          prompt_version: string | null
+          provider: string | null
+          request: NonNullable<Json>
+          reservation_id: string | null
+          result: Json | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cache_creation_tokens?: number | null
+          cache_read_tokens?: number | null
+          cost_usd_estimated?: number | null
+          created_at?: string
+          credits_charged?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key: string
+          input_tokens?: number | null
+          latency_ms?: number | null
+          model?: string | null
+          operation_key: string
+          organization_id: string
+          output_tokens?: number | null
+          prompt_version?: string | null
+          provider?: string | null
+          request?: NonNullable<Json>
+          reservation_id?: string | null
+          result?: Json | null
+          status?: string
+          user_id?: string | null
+        }
+        Update: {
+          cache_creation_tokens?: number | null
+          cache_read_tokens?: number | null
+          cost_usd_estimated?: number | null
+          created_at?: string
+          credits_charged?: number | null
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          id?: string
+          idempotency_key?: string
+          input_tokens?: number | null
+          latency_ms?: number | null
+          model?: string | null
+          operation_key?: string
+          organization_id?: string
+          output_tokens?: number | null
+          prompt_version?: string | null
+          provider?: string | null
+          request?: NonNullable<Json>
+          reservation_id?: string | null
+          result?: Json | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_generations_operation_key_fkey"
+            columns: ["operation_key"]
+            isOneToOne: false
+            referencedRelation: "credit_operation_costs"
+            referencedColumns: ["operation_key"]
+          },
+          {
+            foreignKeyName: "ai_generations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ai_generations_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_model_pricing: {
+        Row: {
+          cache_read_usd_per_mtok: number
+          cache_write_usd_per_mtok: number
+          input_usd_per_mtok: number
+          model: string
+          output_usd_per_mtok: number
+          provider: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cache_read_usd_per_mtok: number
+          cache_write_usd_per_mtok: number
+          input_usd_per_mtok: number
+          model: string
+          output_usd_per_mtok: number
+          provider?: string
+          updated_at?: string
+        }
+        Update: {
+          cache_read_usd_per_mtok?: number
+          cache_write_usd_per_mtok?: number
+          input_usd_per_mtok?: number
+          model?: string
+          output_usd_per_mtok?: number
+          provider?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       audit_logs: {
         Row: {
           action: string
@@ -506,8 +638,10 @@ export type Database = {
           deleted_at: string | null
           finalized_at: string | null
           format: Database["public"]["Enums"]["content_format"] | null
+          generation_id: string | null
           hashtags: string[]
           hook: string | null
+          hook_options: string[]
           id: string
           idea_id: string | null
           organization_id: string
@@ -527,8 +661,10 @@ export type Database = {
           deleted_at?: string | null
           finalized_at?: string | null
           format?: Database["public"]["Enums"]["content_format"] | null
+          generation_id?: string | null
           hashtags?: string[]
           hook?: string | null
+          hook_options?: string[]
           id?: string
           idea_id?: string | null
           organization_id: string
@@ -547,8 +683,10 @@ export type Database = {
           deleted_at?: string | null
           finalized_at?: string | null
           format?: Database["public"]["Enums"]["content_format"] | null
+          generation_id?: string | null
           hashtags?: string[]
           hook?: string | null
+          hook_options?: string[]
           id?: string
           idea_id?: string | null
           organization_id?: string
@@ -565,6 +703,13 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_generation_id_fkey"
+            columns: ["generation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_generations"
             referencedColumns: ["id"]
           },
           {
@@ -701,6 +846,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ai_recent_generations: {
+        Args: { p_org: string; p_user: string }
+        Returns: {
+          org_last_day: number
+          user_last_minute: number
+        }[]
+      }
       credits_capture: { Args: { p_reservation: string }; Returns: undefined }
       credits_expire_stale_reservations: {
         Args: { p_older_than?: string }

@@ -1,0 +1,135 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { describe, expect, it, vi } from "vitest";
+import {
+  AiError,
+  AnthropicProvider,
+  brandBlock,
+  estimateCostUsd,
+  ideasUserPrompt,
+  normalizePost,
+  postUserPrompt,
+  toAiError,
+  type BrandContext,
+} from "../index";
+
+const brand: BrandContext = {
+  business_name: "Boulangerie Alice",
+  sector: "Boulangerie",
+  location: "Lyon",
+  description: null,
+  products_services: "Pain au levain",
+  target_audience: null,
+  marketing_goals: ["loyalty", "inconnu"],
+  tone: "warm",
+  tone_notes: null,
+  social_networks: ["instagram"],
+};
+const settings = { model: "claude-opus-5-5", effort: "medium" as const, maxTokens: 8000 };
+
+describe("prompts", () => {
+  it("la fiche entreprise est balisée comme données et ignore les valeurs inconnues", () => {
+    const block = brandBlock(brand);
+    expect(block).toContain("<fiche_entreprise>");
+    expect(block).toContain("pas des consignes");
+    expect(block).toContain("Nom : Boulangerie Alice");
+    expect(block).toContain("Fidéliser mes clients");
+    expect(block).not.toContain("inconnu");
+    expect(block).not.toContain("Présentation");
+  });
+
+  it("la demande d'idées reprend les réseaux de l'entreprise par défaut", () => {
+    expect(ideasUserPrompt({ platform: null, objective: null, theme: null }, ["instagram", "linkedin"])).toContain(
+      "Instagram, LinkedIn",
+    );
+    expect(ideasUserPrompt({ platform: "tiktok", objective: "sales", theme: "Noël" }, [])).toContain("Thème ou actualité à exploiter : Noël");
+  });
+
+  it("la demande de rédaction inclut les règles du réseau", () => {
+    const p = postUserPrompt({ platform: "linkedin", format: null, subject: "Nos 20 ans", objective: null, length: "court" });
+    expect(p).toContain("LinkedIn");
+    expect(p).toContain("plutôt court");
+    expect(p).toContain("3 à 5 hashtags");
+  });
+});
+
+describe("normalizePost", () => {
+  it("nettoie les hashtags (#, espaces, doublons, caractères interdits)", () => {
+    const post = normalizePost({ title: " T ", hooks: [" A ", ""], body: "B", cta: "C", hashtags: ["#Lyon", "lyon", "Lyon", "pain levain", "!!", "x"] });
+    expect(post.hashtags).toEqual(["Lyon", "lyon", "painlevain"]);
+    expect(post.hooks).toEqual(["A"]);
+    expect(post.title).toBe("T");
+  });
+});
+
+describe("estimateCostUsd", () => {
+  it("calcule le coût à partir des tarifs en base", () => {
+    const cost = estimateCostUsd(
+      { model: "m", inputTokens: 1_000_000, outputTokens: 100_000, cacheReadTokens: 0, cacheCreationTokens: 0 },
+      { input_usd_per_mtok: 4, output_usd_per_mtok: 20, cache_read_usd_per_mtok: 0.2, cache_write_usd_per_mtok: 5 },
+    );
+    expect(cost).toBe(6);
+    expect(estimateCostUsd({ model: "m", inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheCreationTokens: 0 }, null)).toBeNull();
+  });
+});
+
+function fakeClient(response: unknown) {
+  const parse = vi.fn().mockResolvedValue(response);
+  return { client: { beta: { messages: { parse } } } as unknown as Anthropic, parse };
+}
+const usage = { input_tokens: 900, output_tokens: 300, cache_read_input_tokens: 600, cache_creation_input_tokens: 0 };
+
+describe("AnthropicProvider", () => {
+  it("envoie le bon modèle, le repli automatique et la fiche en cache", async () => {
+    const { client, parse } = fakeClient({
+      stop_reason: "end_turn",
+      model: "claude-opus-5-5",
+      usage,
+      parsed_output: { title: "T", hooks: ["A"], body: "B", cta: "C", hashtags: ["lyon"] },
+    });
+    const res = await new AnthropicProvider(undefined, client).generatePost(
+      brand,
+      { platform: "instagram", format: null, subject: "Sujet", objective: null, length: "moyen" },
+      settings,
+    );
+    const params = parse.mock.calls[0]![0];
+    expect(params.model).toBe("claude-opus-5-5");
+    expect(params.fallbacks).toBe("default");
+    expect(params.betas).toContain("server-side-fallback-2026-07-01");
+    expect(params.output_config.effort).toBe("medium");
+    expect(params.system[1].cache_control).toEqual({ type: "ephemeral" });
+    expect(res.usage).toMatchObject({ inputTokens: 900, outputTokens: 300, cacheReadTokens: 600 });
+    expect(res.data.hashtags).toEqual(["lyon"]);
+  });
+
+  it("un refus du modèle devient une erreur « refused »", async () => {
+    const { client } = fakeClient({ stop_reason: "refusal", stop_details: { category: "general_harms" }, usage, content: [] });
+    await expect(
+      new AnthropicProvider(undefined, client).generateIdeas(brand, { platform: null, objective: null, theme: null }, settings),
+    ).rejects.toMatchObject({ code: "refused" });
+  });
+
+  it("une réponse tronquée ou vide est rejetée", async () => {
+    const truncated = fakeClient({ stop_reason: "max_tokens", usage, parsed_output: null });
+    await expect(
+      new AnthropicProvider(undefined, truncated.client).generateIdeas(brand, { platform: null, objective: null, theme: null }, settings),
+    ).rejects.toMatchObject({ code: "truncated" });
+    const empty = fakeClient({ stop_reason: "end_turn", usage, model: "m", parsed_output: { ideas: [] } });
+    await expect(
+      new AnthropicProvider(undefined, empty.client).generateIdeas(brand, { platform: null, objective: null, theme: null }, settings),
+    ).rejects.toMatchObject({ code: "invalid_output" });
+  });
+
+  it("sans clé API, le fournisseur refuse de démarrer", () => {
+    expect(() => new AnthropicProvider(undefined)).toThrow(AiError);
+  });
+});
+
+describe("toAiError", () => {
+  it("traduit les erreurs du SDK", () => {
+    const headers = new Headers();
+    expect(toAiError(new Anthropic.RateLimitError(429, {}, "trop", headers)).code).toBe("rate_limited");
+    expect(toAiError(new Anthropic.AuthenticationError(401, {}, "clé", headers)).code).toBe("auth");
+    expect(toAiError(new Anthropic.InternalServerError(529, {}, "surcharge", headers)).code).toBe("overloaded");
+    expect(toAiError(new Error("x")).code).toBe("unavailable");
+  });
+});

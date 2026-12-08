@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Image Docker autonome pour l'hébergement économique (serveur UE).
   output: "standalone",
-  transpilePackages: ["@content-assistant/shared"],
+  transpilePackages: ["@content-assistant/shared", "@content-assistant/ai"],
   turbopack: {
     rules: {
       "*.css": {

@@ -8,6 +8,9 @@ import { z } from "zod";
  */
 const serverEnvSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(20).optional(),
+  ANTHROPIC_API_KEY: z.string().min(20).optional(),
+  // Tests de bout en bout uniquement : fournisseur IA factice (refusé sur Vercel).
+  E2E_FAKE_AI: z.enum(["0", "1"]).default("0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 });
 
@@ -18,6 +21,8 @@ let cached: ServerEnv | undefined;
 export function serverEnv(): ServerEnv {
   cached ??= serverEnvSchema.parse({
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || undefined,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || undefined,
+    E2E_FAKE_AI: process.env.E2E_FAKE_AI || undefined,
     LOG_LEVEL: process.env.LOG_LEVEL || undefined,
   });
   return cached;

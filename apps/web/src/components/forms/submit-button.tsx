@@ -9,15 +9,17 @@ export function SubmitButton({
   pendingLabel = "Veuillez patienter…",
   className,
   variant,
+  disabled,
 }: {
   children: React.ReactNode;
   pendingLabel?: string;
   className?: string;
   variant?: React.ComponentProps<typeof Button>["variant"];
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" disabled={pending} aria-disabled={pending} className={className} variant={variant}>
+    <Button type="submit" disabled={pending || disabled} aria-disabled={pending || disabled} className={className} variant={variant}>
       {pending && <Loader2 className="animate-spin" aria-hidden />}
       {pending ? pendingLabel : children}
     </Button>

@@ -35,7 +35,8 @@ export default async function DashboardPage() {
 
   const completion = brandCompletion(profile);
   const data = await getDashboardData(user.organization.id);
-  const isNew = data.counts.ideas === 0 && data.counts.finalPosts === 0 && data.counts.drafts === 0 && data.consumedTotal === 0;
+  // Le guide reste affiché tant qu'aucune publication n'a été rédigée.
+  const isNew = data.counts.finalPosts === 0 && data.counts.drafts === 0;
   const firstName = user.fullName?.split(" ")[0];
   const modules = navigation[0]!.items.filter((i) => i.href !== "/tableau-de-bord");
 
@@ -84,7 +85,7 @@ export default async function DashboardPage() {
         />
       </section>
 
-      {isNew && <FirstSteps profileDone={completion === 100} />}
+      {isNew && <FirstSteps profileDone={completion === 100} hasIdeas={data.counts.ideas > 0} hasPosts={data.counts.finalPosts + data.counts.drafts > 0} />}
 
       {!isNew && completion < 100 && (
         <Card className="border-turquoise/40">
@@ -165,7 +166,7 @@ export default async function DashboardPage() {
                       <span className="flex size-10 items-center justify-center rounded-xl bg-turquoise-soft text-turquoise-strong">
                         <item.icon className="size-5" aria-hidden />
                       </span>
-                      <Badge variant="outline">Phase {item.phase}</Badge>
+                      {item.phase > 5 ? <Badge variant="outline">Bientôt</Badge> : <Badge variant="secondary">Disponible</Badge>}
                     </div>
                     <CardTitle className="flex items-center gap-1">
                       {item.title}
