@@ -45,7 +45,7 @@ export async function deleteTestUsers() {
   // Logos des entreprises de test (la suppression SQL directe est bloquée par défaut).
   await sql(`
     set local storage.allow_delete_query = 'true';
-    delete from storage.objects where bucket_id in ('brand', 'photos') and (storage.foldername(name))[1] in (
+    delete from storage.objects where bucket_id in ('brand', 'photos', 'videos') and (storage.foldername(name))[1] in (
       select o.id::text from public.organizations o join auth.users u on u.id = o.created_by
       where u.email like '%@${E2E_DOMAIN}');
     delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
@@ -192,4 +192,19 @@ export async function aiImagesOf(email: string) {
     from public.media_assets m join public.ai_generations g on g.id = m.generation_id
     join public.organizations o on o.id = m.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and m.origin = 'ai' order by m.created_at`);
+}
+
+/** Projets vidéo et vidéos finales d'une entreprise de test. */
+export async function videoProjectsOf(email: string) {
+  return sql<{ id: string; title: string; aspect_ratio: string; edit_state: { clips: { trimStart: number; trimEnd: number }[]; subtitles: { cues: { text: string }[]; enabled: boolean } }; output_asset_id: string | null; organization_id: string }>(`
+    select p.id, p.title, p.aspect_ratio, p.edit_state, p.output_asset_id, p.organization_id
+    from public.video_projects p join public.organizations o on o.id = p.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and p.deleted_at is null order by p.created_at`);
+}
+
+export async function videoAssetsOf(email: string) {
+  return sql<{ id: string; storage_path: string; size_bytes: number; width: number; height: number; duration_seconds: number; deleted_at: string | null; metadata: { thumb_path?: string } }>(`
+    select m.id, m.storage_path, m.size_bytes, m.width, m.height, m.duration_seconds::float8 as duration_seconds, m.deleted_at, m.metadata
+    from public.media_assets m join public.organizations o on o.id = m.organization_id
+    join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and m.kind = 'video' order by m.created_at`);
 }

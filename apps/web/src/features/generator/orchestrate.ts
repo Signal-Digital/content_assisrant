@@ -6,10 +6,11 @@ import {
   type Generated,
   type ImageProvider,
   type ModelSettings,
+  type SpeechProvider,
   type TextProvider,
 } from "@content-assistant/ai";
 import { z } from "zod";
-import { getImageProvider, getTextProvider } from "@/lib/ai";
+import { getImageProvider, getSpeechProvider, getTextProvider } from "@/lib/ai";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import type { Json } from "@/lib/supabase/database.types";
@@ -46,7 +47,8 @@ export type OperationKey =
   | "image.remove_background"
   | "image.upscale"
   | "image.edit"
-  | "image.generate";
+  | "image.generate"
+  | "video.transcribe";
 
 /** Ce que l'appelant reçoit pour produire le contenu (fournisseurs créés à la demande). */
 export type GenerateContext = {
@@ -55,10 +57,15 @@ export type GenerateContext = {
   settings: ModelSettings;
   text: () => TextProvider;
   image: () => ImageProvider;
+  speech: () => SpeechProvider;
+  /** Paramètres du modèle lus en base (ex. langue de transcription). */
+  modelParams: Record<string, unknown>;
 };
 
-/** Résultat d'une opération facturée à l'image (et non au jeton). */
+/** Résultat d'une opération facturée à l'unité : image, ou minute de son (et non au jeton). */
 export type ImageGenerated<T> = { data: T; provider: string; promptVersion: string; model: string; images: number };
+export type MinutesGenerated<T> = { data: T; provider: string; promptVersion: string; model: string; minutes: number };
+type Produced<T> = Generated<T> | ImageGenerated<T> | MinutesGenerated<T>;
 
 type RunArgs<T, R> = {
   user: { id: string; organization: { id: string; status: string } };
@@ -67,7 +74,9 @@ type RunArgs<T, R> = {
   request: Record<string, unknown>;
   /** Exiger un profil de marque complet (textes). Les retouches photo n'en ont pas besoin. */
   requireBrand?: boolean;
-  generate: (ctx: GenerateContext) => Promise<Generated<T> | ImageGenerated<T>>;
+  /** Nombre d'unités facturées (ex. minutes de vidéo) : coût = crédits de l'opération × quantité. */
+  quantity?: number;
+  generate: (ctx: GenerateContext) => Promise<Produced<T>>;
   /** Enregistre le contenu produit ; renvoie le résumé stocké dans la génération (identifiants créés). */
   persist: (admin: Admin, generationId: string, data: T) => Promise<R>;
 };
@@ -81,6 +90,7 @@ type RunArgs<T, R> = {
  */
 export async function runGeneration<T, R extends Record<string, unknown>>(args: RunArgs<T, R>): Promise<GenerationOutcome<R>> {
   const { user, operationKey, idempotencyKey } = args;
+  const quantity = Math.max(1, Math.ceil(args.quantity ?? 1));
   const orgId = user.organization.id;
   const log = logger.child({ orgId, userId: user.id, operationKey });
 
@@ -158,10 +168,11 @@ export async function runGeneration<T, R extends Record<string, unknown>>(args: 
     p_org: orgId,
     p_operation_key: operationKey,
     p_idempotency_key: `gen:${gen.id}`,
+    p_quantity: quantity,
     p_actor: user.id,
   });
   if (reserveError || !reservationId) {
-    if (reserveError?.code === "P0001") return fail("insufficient_credits", MSG.insufficient(op.credits));
+    if (reserveError?.code === "P0001") return fail("insufficient_credits", MSG.insufficient(op.credits * quantity));
     log.error({ err: reserveError }, "ai.reserve_failed");
     return fail("reserve_failed", MSG.generic, reserveError?.message);
   }
@@ -174,13 +185,15 @@ export async function runGeneration<T, R extends Record<string, unknown>>(args: 
 
   // 3. Appel au fournisseur.
   const started = Date.now();
-  let generated: Generated<T> | ImageGenerated<T>;
+  let generated: Produced<T>;
   try {
     generated = await args.generate({
       brand: (brand as BrandContext | null) ?? null,
       settings,
       text: getTextProvider,
       image: getImageProvider,
+      speech: getSpeechProvider,
+      modelParams: (op.model_params ?? {}) as Record<string, unknown>,
     });
   } catch (error) {
     const aiError = error instanceof AiError ? error : null;
@@ -204,18 +217,21 @@ export async function runGeneration<T, R extends Record<string, unknown>>(args: 
   if (captureError) log.error({ err: captureError, reservationId }, "ai.capture_failed");
 
   const u = "usage" in generated ? generated.usage : null;
-  const model = u ? u.model : (generated as ImageGenerated<T>).model;
+  const model = u ? u.model : (generated as ImageGenerated<T> | MinutesGenerated<T>).model;
   const { data: pricing } = await admin
     .from("ai_model_pricing")
-    .select("input_usd_per_mtok, output_usd_per_mtok, cache_read_usd_per_mtok, cache_write_usd_per_mtok, usd_per_image")
+    .select("input_usd_per_mtok, output_usd_per_mtok, cache_read_usd_per_mtok, cache_write_usd_per_mtok, usd_per_image, usd_per_minute")
     .eq("model", model)
     .maybeSingle();
 
+  const r5 = (n: number) => Math.round(n * 100000) / 100000;
   const cost = u
     ? estimateCostUsd(u, pricing)
-    : pricing
-      ? Math.round(Number(pricing.usd_per_image) * (generated as ImageGenerated<T>).images * 100000) / 100000
-      : null;
+    : !pricing
+      ? null
+      : "minutes" in generated
+        ? r5(Number(pricing.usd_per_minute) * generated.minutes)
+        : r5(Number(pricing.usd_per_image) * (generated as ImageGenerated<T>).images);
   await admin
     .from("ai_generations")
     .update({
@@ -229,7 +245,7 @@ export async function runGeneration<T, R extends Record<string, unknown>>(args: 
       cache_read_tokens: u?.cacheReadTokens ?? null,
       cache_creation_tokens: u?.cacheCreationTokens ?? null,
       cost_usd_estimated: cost,
-      credits_charged: captureError ? null : op.credits,
+      credits_charged: captureError ? null : op.credits * quantity,
       latency_ms: latencyMs,
       finished_at: new Date().toISOString(),
     })

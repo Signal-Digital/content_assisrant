@@ -18,4 +18,8 @@ export default async function globalSetup() {
   await seedStudioAccount(ines.email);
   // 20 crédits : détourage (2) + résolution (1) + retouche en échec (0) + création (8) + retouche (8) = 19.
   await grantCredits(ines.email, 20, "e2e-studio-ia");
+  const victor = await createTestUser("victor", { full_name: "Victor Lambert", company_name: "Fromagerie Victor" });
+  await seedStudioAccount(victor.email);
+  // Sous-titres d'une vidéo de moins d'une minute : 1 crédit.
+  await grantCredits(victor.email, 3, "e2e-studio-video");
 }

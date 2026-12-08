@@ -3,8 +3,11 @@ import {
   AnthropicProvider,
   FakeImageProvider,
   FakeProvider,
+  FakeSpeechProvider,
   FalImageProvider,
+  FalSpeechProvider,
   type ImageProvider,
+  type SpeechProvider,
   type TextProvider,
 } from "@content-assistant/ai";
 import { readFileSync } from "node:fs";
@@ -38,4 +41,14 @@ export function getImageProvider(): ImageProvider {
     return new FakeImageProvider({ bytes: new Uint8Array(placeholder), mime: "image/jpeg" });
   }
   return new FalImageProvider(env.FAL_KEY);
+}
+
+/** Fournisseur de transcription (sous-titres) : fal.ai en ligne ; factice en tests locaux. */
+export function getSpeechProvider(): SpeechProvider {
+  const env = serverEnv();
+  if (env.E2E_FAKE_AI === "1") {
+    if (process.env.VERCEL) throw new Error("E2E_FAKE_AI est interdit en ligne.");
+    return new FakeSpeechProvider();
+  }
+  return new FalSpeechProvider(env.FAL_KEY);
 }

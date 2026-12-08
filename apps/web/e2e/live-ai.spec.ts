@@ -123,3 +123,41 @@ test.describe.serial("Studio photo IA en ligne (fal.ai réel)", () => {
     expect((await generatorState(ines)).balance).toBe(1);
   });
 });
+
+/**
+ * Studio vidéo en ligne : montage et export dans le navigateur, VRAIE transcription fal.ai
+ * (ElevenLabs Scribe, ≈ 0,002 $ pour cette vidéo de 11 s).
+ */
+test.describe.serial("Studio vidéo en ligne (transcription réelle)", () => {
+  test.setTimeout(240_000);
+  const victor = emailOf("victor");
+
+  test("sous-titres réels en français puis export MP4", async ({ page }) => {
+    await loginAndWait(page, "victor");
+    await page.goto("/studio-video");
+    await page.getByRole("button", { name: "Nouvelle vidéo" }).click();
+    await page.waitForURL(/\/studio-video\/[0-9a-f-]{36}$/);
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("import-videos").setInputFiles(path.join(__dirname, "fixtures", "video-voix.mp4"));
+    await expect(page.getByText("Vidéo ajoutée.")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Créer les sous-titres automatiquement" }).click();
+    await expect(page.getByText(/sous-titres créés : relisez-les/)).toBeVisible({ timeout: 120_000 });
+
+    const cues = await page.getByTestId("liste-sous-titres").getByRole("textbox").evaluateAll((els) =>
+      els.map((e) => (e as HTMLInputElement).value),
+    );
+    console.log("Sous-titres reçus :", JSON.stringify(cues));
+    expect(cues.join(" ").toLowerCase()).toContain("boulangerie");
+    const rows = await sql<Record<string, unknown>>(`
+      select g.status, g.provider, g.model, g.cost_usd_estimated, g.credits_charged, g.latency_ms
+      from public.ai_generations g join public.organizations o on o.id = g.organization_id
+      join auth.users u on u.id = o.created_by where u.email = '${victor}' order by g.created_at desc limit 1`);
+    console.log("Transcription mesurée :", JSON.stringify(rows[0]));
+    expect(rows[0]).toMatchObject({ status: "succeeded", provider: "fal", credits_charged: 1 });
+
+    await page.getByLabel("Nom de la vidéo").fill("Test en ligne");
+    await page.getByRole("button", { name: "Créer la vidéo" }).click();
+    await expect(page.getByText("Vidéo créée et enregistrée dans votre studio.")).toBeVisible({ timeout: 180_000 });
+    expect((await generatorState(victor)).balance).toBe(2);
+  });
+});

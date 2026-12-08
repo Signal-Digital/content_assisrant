@@ -1,4 +1,5 @@
 import { AiError } from "./errors";
+import { falPost } from "./fal";
 
 /** Opérations d'image proposées dans le Studio photo. */
 export const imageOperations = ["image.remove_background", "image.upscale", "image.edit", "image.generate"] as const;
@@ -78,29 +79,12 @@ export class FalImageProvider implements ImageProvider {
   }
 
   async run(req: ImageRequest, model: string): Promise<ImageResult> {
-    let res: Response;
-    try {
-      res = await this.fetchImpl(`https://fal.run/${model}`, {
-        method: "POST",
-        headers: { Authorization: `Key ${this.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(this.body(req)),
-        signal: AbortSignal.timeout(120_000),
-      });
-    } catch (e) {
-      throw new AiError("unavailable", e instanceof Error ? e.message : String(e));
-    }
-    if (!res.ok) {
-      const detail = (await res.text().catch(() => "")).slice(0, 500);
-      if (res.status === 401 || res.status === 403) throw new AiError("auth", detail);
-      if (res.status === 429) throw new AiError("rate_limited", detail);
-      if (res.status === 422 || res.status === 400) {
-        // Refus de contenu par le modèle (sécurité) ou paramètre rejeté.
-        throw new AiError(/content|safety|nsfw|policy/i.test(detail) ? "refused" : "bad_request", detail);
-      }
-      if (res.status >= 500) throw new AiError("overloaded", `${res.status} ${detail}`);
-      throw new AiError("unavailable", `${res.status} ${detail}`);
-    }
-    const json = (await res.json()) as { image?: { url?: string }; images?: { url?: string }[]; has_nsfw_concepts?: boolean[] };
+    const json = await falPost<{ image?: { url?: string }; images?: { url?: string }[]; has_nsfw_concepts?: boolean[] }>(
+      this.fetchImpl,
+      this.apiKey!,
+      model,
+      this.body(req),
+    );
     if (json.has_nsfw_concepts?.some(Boolean)) throw new AiError("refused", "contenu refusé");
     const url = json.image?.url ?? json.images?.[0]?.url;
     const parsed = url ? parseDataUri(url) : null;

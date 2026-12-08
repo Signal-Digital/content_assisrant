@@ -126,6 +126,7 @@ export type Database = {
           provider: string
           updated_at: string
           usd_per_image: number
+          usd_per_minute: number
         }
         ComputedFields: never
         Insert: {
@@ -137,6 +138,7 @@ export type Database = {
           provider?: string
           updated_at?: string
           usd_per_image?: number
+          usd_per_minute?: number
         }
         Update: {
           cache_read_usd_per_mtok?: number
@@ -147,6 +149,7 @@ export type Database = {
           provider?: string
           updated_at?: string
           usd_per_image?: number
+          usd_per_minute?: number
         }
         Relationships: []
       }
@@ -493,6 +496,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deleted_at: string | null
+          duration_seconds: number | null
           generation_id: string | null
           height: number | null
           id: string
@@ -514,6 +518,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          duration_seconds?: number | null
           generation_id?: string | null
           height?: number | null
           id?: string
@@ -534,6 +539,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
+          duration_seconds?: number | null
           generation_id?: string | null
           height?: number | null
           id?: string
@@ -1009,6 +1015,68 @@ export type Database = {
             columns: ["plan_id"]
             isOneToOne: false
             referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_projects: {
+        Row: {
+          aspect_ratio: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          edit_state: NonNullable<Json>
+          id: string
+          organization_id: string
+          output_asset_id: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aspect_ratio?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          edit_state?: NonNullable<Json>
+          id?: string
+          organization_id: string
+          output_asset_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          aspect_ratio?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          edit_state?: NonNullable<Json>
+          id?: string
+          organization_id?: string
+          output_asset_id?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_projects_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_projects_output_asset_id_fkey"
+            columns: ["output_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
             referencedColumns: ["id"]
           },
         ]

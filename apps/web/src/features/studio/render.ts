@@ -7,7 +7,7 @@ const dims = (img: Drawable) =>
   "naturalWidth" in img ? { w: img.naturalWidth, h: img.naturalHeight } : { w: img.width, h: img.height };
 
 /** Police du site (Geist, nom interne généré par Next) ou police élégante. */
-function fontFamily(kind: "sans" | "serif") {
+export function fontFamily(kind: "sans" | "serif") {
   if (kind === "serif") return 'Georgia, "Times New Roman", serif';
   const site = typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : "";
   return site || '"Helvetica Neue", Arial, sans-serif';
@@ -99,7 +99,7 @@ function drawLogo(ctx: CanvasRenderingContext2D, logo: Drawable, l: EditState["l
   ctx.drawImage(logo, x, y, width, height);
 }
 
-function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+export function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
     let line = "";
@@ -115,13 +115,13 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
   ctx.fill();
 }
 
-function withAlpha(hex: string, alpha: number) {
+export function withAlpha(hex: string, alpha: number) {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }

@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   // Image Docker autonome pour l'hébergement économique (serveur UE).
   output: "standalone",
   transpilePackages: ["@content-assistant/shared", "@content-assistant/ai"],
+  experimental: {
+    // Bande-son envoyée pour les sous-titres automatiques (≈ 0,5 Mo par minute, 3 min au plus).
+    serverActions: { bodySizeLimit: "3mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {
