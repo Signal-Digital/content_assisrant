@@ -1,4 +1,13 @@
-import { completeOnboarding, createTestUser, deleteTestUsers, seedDashboardData, grantCredits, seedGeneratorAccount, seedStudioAccount } from "./supabase-admin";
+import {
+  completeOnboarding,
+  createTestUser,
+  deleteTestUsers,
+  seedDashboardData,
+  grantCredits,
+  seedGeneratorAccount,
+  seedStripeTestPlans,
+  seedStudioAccount,
+} from "./supabase-admin";
 
 export default async function globalSetup() {
   await deleteTestUsers();
@@ -22,4 +31,10 @@ export default async function globalSetup() {
   await seedStudioAccount(victor.email);
   // Sous-titres d'une vidéo de moins d'une minute : 1 crédit.
   await grantCredits(victor.email, 3, "e2e-studio-video");
+  // Abonnement : Zoé garde ses 30 crédits offerts à l'inscription ; Yann sert de témoin.
+  const zoe = await createTestUser("zoe", { full_name: "Zoé Laurent", company_name: "Épicerie Zoé" }, { keepSignupBonus: true });
+  await completeOnboarding(zoe.email);
+  const yann = await createTestUser("yann", { full_name: "Yann Morel", company_name: "Vélos Yann" });
+  await completeOnboarding(yann.email);
+  await seedStripeTestPlans();
 }

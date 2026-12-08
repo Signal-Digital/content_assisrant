@@ -27,6 +27,10 @@ begin
   raise exception 'ÉCHEC (aurait dû être refusé) : %', label;
 end $$;
 
+-- Ces tests partent d'un portefeuille vide : bonus d'inscription désactivé ici
+-- (il est testé dans 009_billing).
+update public.platform_settings set value = '0' where key = 'signup_bonus_credits';
+
 insert into auth.users (id, email, raw_user_meta_data) values
   ('66666666-6666-6666-6666-666666666666', 'f@exemple.fr', '{"company_name":"Pizzeria Fanny"}'),
   ('77777777-7777-7777-7777-777777777777', 'g@exemple.fr', '{"company_name":"Coiffure Gil"}');
@@ -118,7 +122,8 @@ select set_config('request.jwt.claim.sub', '66666666-6666-6666-6666-666666666666
 select pg_temp.assert_true((select balance from public.credit_wallets) = 7, 'Fanny lit son solde');
 select pg_temp.assert_true((select count(*) from public.credit_wallets) = 1, 'Fanny ne voit que son portefeuille');
 select pg_temp.assert_true((select count(*) from public.credit_transactions) > 0, 'Fanny lit son historique');
-select pg_temp.assert_true((select count(*) from public.plans) = 1, 'Fanny voit les offres publiques');
+select pg_temp.assert_true((select count(*) from public.plans) = 4 and not exists (select 1 from public.plans where code = 'accompagnement'),
+  'Fanny voit les offres publiques, pas l''accompagnement');
 
 select pg_temp.assert_error(
   $$update public.credit_wallets set balance = 99999$$, '42501', 'Fanny ne peut pas modifier son solde');

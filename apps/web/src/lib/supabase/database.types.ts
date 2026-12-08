@@ -1,4 +1,3 @@
-// Fichier généré depuis la base Supabase — ne pas modifier à la main.
 export type Json =
   | string
   | number
@@ -807,6 +806,39 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_settings: {
+        Row: {
+          description: string | null
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          description?: string | null
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           body: string | null
@@ -948,6 +980,48 @@ export type Database = {
           },
         ]
       }
+      stripe_events: {
+        Row: {
+          attempts: number
+          id: string
+          last_error: string | null
+          livemode: boolean
+          organization_id: string | null
+          processed_at: string | null
+          received_at: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          id: string
+          last_error?: string | null
+          livemode?: boolean
+          organization_id?: string | null
+          processed_at?: string | null
+          received_at?: string
+          type: string
+        }
+        Update: {
+          attempts?: number
+          id?: string
+          last_error?: string | null
+          livemode?: boolean
+          organization_id?: string | null
+          processed_at?: string | null
+          received_at?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stripe_events_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscriptions: {
         Row: {
           cancel_at_period_end: boolean
@@ -961,6 +1035,7 @@ export type Database = {
           plan_id: string
           source: Database["public"]["Enums"]["subscription_source"]
           status: Database["public"]["Enums"]["subscription_status"]
+          stripe_event_at: string | null
           stripe_subscription_id: string | null
           updated_at: string
         }
@@ -977,6 +1052,7 @@ export type Database = {
           plan_id: string
           source: Database["public"]["Enums"]["subscription_source"]
           status: Database["public"]["Enums"]["subscription_status"]
+          stripe_event_at?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
         }
@@ -992,6 +1068,7 @@ export type Database = {
           plan_id?: string
           source?: Database["public"]["Enums"]["subscription_source"]
           status?: Database["public"]["Enums"]["subscription_status"]
+          stripe_event_at?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
         }
@@ -1110,9 +1187,23 @@ export type Database = {
         }
         Returns: string
       }
+      credits_grant_period: {
+        Args: {
+          p_idempotency_key: string
+          p_org: string
+          p_plan: string
+          p_reason?: string
+          p_stripe_invoice_id?: string
+        }
+        Returns: string
+      }
       credits_release: {
         Args: { p_reason?: string; p_reservation: string }
         Returns: undefined
+      }
+      credits_renew_manual_subscriptions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       credits_reserve: {
         Args: {
@@ -1135,6 +1226,33 @@ export type Database = {
       is_org_active: { Args: { org: string }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      organization_refresh_access: {
+        Args: { p_org: string }
+        Returns: Database["public"]["Enums"]["access_mode"]
+      }
+      subscription_assign_manual: {
+        Args: {
+          p_actor: string
+          p_notes?: string
+          p_org: string
+          p_plan_code: string
+        }
+        Returns: string
+      }
+      subscription_end_manual: { Args: { p_org: string }; Returns: undefined }
+      subscription_sync_stripe: {
+        Args: {
+          p_cancel_at_period_end: boolean
+          p_event_at?: string
+          p_org: string
+          p_period_end: string
+          p_period_start: string
+          p_plan: string
+          p_status: Database["public"]["Enums"]["subscription_status"]
+          p_stripe_subscription_id: string
+        }
+        Returns: string
+      }
       try_uuid: { Args: { value: string }; Returns: string }
     }
     Enums: {

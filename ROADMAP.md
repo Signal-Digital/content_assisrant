@@ -86,11 +86,14 @@
 - **Vérifié** : 4 parcours Playwright (import, refus d'un fichier non vidéo, découpe, ordre, réouverture, resélection, sous-titres avec débit d'un crédit, correction, export réel vérifié avec ffprobe : H.264 + AAC, 1080×1920, durée exacte, étanchéité entre entreprises jusqu'aux fichiers) et **test en ligne sur www.getbrio.fr** avec la vraie transcription : texte français exact, 0,8 s, **0,0014 $** pour 11 s de vidéo.
 - **Limites connues** : appareil récent nécessaire (iPhone sous iOS 26+, Chrome/Edge récents) ; garder l'onglet ouvert pendant l'export ; les vidéos HEVC d'iPhone ne se lisent pas dans Chrome sous Windows sans décodeur matériel (message explicatif affiché). Un rendu serveur pourra être ajouté quand les abonnements financeront l'hébergement.
 
-## Phase 8 — Abonnements et crédits
-- Synchronisation offres ↔ Stripe, Checkout, Portail client, webhooks idempotents.
-- Attribution mensuelle des crédits, report configurable, accès « accompagnement » sans Stripe.
-- Page abonnement, historique des crédits, factures.
-- **Vérification** : scénarios Stripe en mode test (paiement, échec, résiliation, changement d'offre) via Stripe CLI.
+## Phase 8 — Abonnements et crédits (code livré — vérification avec le vrai Stripe en attente de vos clés de test)
+- **Vos choix** : Essentiel 19 € / 150 crédits, Pro 39 € / 400, Business 79 € / 1 000 par mois ; **30 crédits offerts** à l'inscription (une fois par entreprise, sans carte) ; crédits non utilisés **reportés dans la limite d'un mois** (soldes plafonnés à 300 / 800 / 2 000 à chaque recharge) ; **franchise en base de TVA** : prix nets, mention « TVA non applicable, art. 293 B du CGI » sur la page et sur les factures.
+- **Fait** — migration 009 : offres, réglage `signup_bonus_credits` en base, `stripe_events`, crédits du mois avec report plafonné (l'excédent expiré reste visible dans l'historique), accompagnement sans Stripe (crédits mensuels par tâche planifiée pg_cron), libération automatique des réservations orphelines (toutes les 15 min) — 30 contrôles SQL.
+- **Fait** — Stripe côté serveur : produits et prix créés automatiquement à partir de la base (un changement de tarif crée un nouveau prix), client Stripe unique par entreprise, **Checkout** (page de paiement hébergée par Stripe, en français), **Portail client** configuré par l'application (carte, factures, hausse d'offre immédiate au prorata avec la différence de crédits, baisse en fin de période, résiliation en fin de période).
+- **Fait** — webhook `/api/stripe/webhook` : signature vérifiée, chaque événement traité une seule fois, événements en retard ignorés, crédits une seule fois par facture, refus d'un événement qui viserait l'entreprise d'un autre client.
+- **Fait** — page **Abonnement et crédits** : situation, offres, coût de chaque action, historique des crédits, factures téléchargeables ; seuls propriétaire et administrateurs peuvent payer.
+- **Vérifié en local** : 7 parcours Playwright avec des webhooks **signés localement** au format Stripe (bonus, signature refusée, souscription, double envoi, renouvellement plafonné, paiement échoué, changement d'offre, événement en retard, résiliation, hausse d'offre, tentative sur une autre entreprise) ; 6 tests unitaires de lecture des événements ; toute la suite (45 parcours) repasse.
+- **À vérifier dès réception de vos clés de test** : `e2e/live-stripe.spec.ts` contre www.getbrio.fr avec le **vrai Stripe** (paiement accepté, renouvellement via horloge de test, hausse d'offre, carte refusée, résiliation). Tant que ce test n'a pas tourné, l'intégration Stripe **n'est pas déclarée fonctionnelle**.
 
 ## Phase 9 — Administration
 - Utilisateurs, entreprises, abonnements, offres (CRUD), coût des opérations, attribution de crédits, droits, suspension.

@@ -21,7 +21,11 @@ export async function sql<T = Record<string, unknown>>(query: string): Promise<T
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
 /** Crée un utilisateur confirmé (déclenche la création automatique de l'entreprise). */
-export async function createTestUser(key: string, meta: { full_name: string; company_name: string }) {
+export async function createTestUser(
+  key: string,
+  meta: { full_name: string; company_name: string },
+  opts: { keepSignupBonus?: boolean } = {},
+) {
   const email = `${key}@${E2E_DOMAIN}`;
   await sql(`
     with u as (
@@ -37,6 +41,20 @@ export async function createTestUser(key: string, meta: { full_name: string; com
     select gen_random_uuid(), u.id, u.id::text,
       jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true), 'email', now(), now(), now()
     from u;`);
+  // Les parcours existants partent d'un solde nul : on retire le bonus d'inscription
+  // (tracé comme une expiration), sauf pour les tests de l'abonnement.
+  if (!opts.keepSignupBonus) {
+    await sql(`
+      with o as (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+                 where u.email = ${lit(email)}),
+      w as (update public.credit_wallets set balance = 0 where organization_id = (select id from o) and balance > 0
+            returning organization_id, balance + 0 as old)
+      insert into public.credit_transactions (organization_id, type, amount, credits, balance_after, idempotency_key, reason)
+      select w.organization_id, 'expiry', -t.amount, t.amount, 0, 'e2e-sans-bonus', 'Test : bonus retiré'
+      from w join public.credit_transactions t on t.organization_id = w.organization_id and t.idempotency_key = 'signup_bonus';
+      update public.organizations set access_mode = 'none'
+      where id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by where u.email = ${lit(email)});`);
+  }
   return { email, password: E2E_PASSWORD };
 }
 
@@ -48,6 +66,7 @@ export async function deleteTestUsers() {
     delete from storage.objects where bucket_id in ('brand', 'photos', 'videos') and (storage.foldername(name))[1] in (
       select o.id::text from public.organizations o join auth.users u on u.id = o.created_by
       where u.email like '%@${E2E_DOMAIN}');
+    delete from public.stripe_events where id like 'evt_e2e_%';
     delete from public.organizations where created_by in (select id from auth.users where email like '%@${E2E_DOMAIN}');
     delete from auth.users where email like '%@${E2E_DOMAIN}';`);
   // Données de référence créées pour les tests (offre et coût d'opération fictifs).
@@ -207,4 +226,36 @@ export async function videoAssetsOf(email: string) {
     select m.id, m.storage_path, m.size_bytes, m.width, m.height, m.duration_seconds::float8 as duration_seconds, m.deleted_at, m.metadata
     from public.media_assets m join public.organizations o on o.id = m.organization_id
     join auth.users u on u.id = o.created_by where u.email = ${lit(email)} and m.kind = 'video' order by m.created_at`);
+}
+
+/** Offre de test liée à un faux produit Stripe (supprimée au nettoyage : code « e2e-… »). */
+export async function seedStripeTestPlans() {
+  await sql(`
+    insert into public.plans (code, name, price_cents, monthly_credits, credit_rollover, rollover_cap,
+      stripe_product_id, stripe_price_id, is_public, is_active, sort_order)
+    values
+      ('e2e-stripe-essentiel', 'E2E Essentiel', 1900, 150, 'capped', 300, 'prod_e2e_essentiel', 'price_e2e_essentiel', false, true, 900),
+      ('e2e-stripe-pro', 'E2E Pro', 3900, 400, 'capped', 800, 'prod_e2e_pro', 'price_e2e_pro', false, true, 901)
+    on conflict (code) do nothing;`);
+}
+
+/** Rattache un client Stripe fictif à l'entreprise du compte. */
+export async function setStripeCustomer(email: string, customerId: string) {
+  const rows = await sql<{ id: string }>(`
+    update public.organizations set stripe_customer_id = ${lit(customerId)}
+    where id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by where u.email = ${lit(email)})
+    returning id`);
+  return rows[0]!.id;
+}
+
+export async function billingState(email: string) {
+  const rows = await sql<{ balance: number; access_mode: string; plan: string | null; status: string | null; events: number }>(`
+    select w.balance, o.access_mode::text,
+      (select p.code from public.subscriptions s join public.plans p on p.id = s.plan_id
+       where s.organization_id = o.id order by s.updated_at desc limit 1) as plan,
+      (select s.status::text from public.subscriptions s where s.organization_id = o.id order by s.updated_at desc limit 1) as status,
+      (select count(*)::int from public.stripe_events e where e.organization_id = o.id) as events
+    from public.organizations o join auth.users u on u.id = o.created_by
+    join public.credit_wallets w on w.organization_id = o.id where u.email = ${lit(email)}`);
+  return rows[0]!;
 }

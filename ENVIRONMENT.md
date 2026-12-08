@@ -31,7 +31,7 @@
 | `OPENAI_API_KEY` (ou équivalent) | **OUI** | 7 | Transcription des vidéos (à décider en Phase 7) |
 | `STRIPE_SECRET_KEY` | **OUI** | 8 | Paiements |
 | `STRIPE_WEBHOOK_SECRET` | **OUI** | 8 | Vérification des webhooks |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | non | 8 | Clé publique Stripe |
+| ~~`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`~~ | — | 8 | **Inutile** : le paiement se fait sur la page hébergée par Stripe (Checkout) |
 | `CRON_SECRET` | **OUI** | 5/8 | Protection des tâches planifiées |
 
 ### Worker média
@@ -69,7 +69,11 @@ Je vous guiderai pas à pas au début de chaque phase concernée. Vue d'ensemble
 7. **Upstash** (Phase 5) — upstash.com, base Redis gratuite, région UE.
 8. **fal.ai et/ou OpenAI** (Phase 6–7) — compte, crédit prépayé (10–20 $ suffisent pour les tests), limite de dépense, clé API.
 9. **Fly.io ou Scaleway** (Phase 7) — compte + carte bancaire ; je déploierai le worker.
-10. **Stripe** (Phase 8) — stripe.com → le **mode test** suffit pour développer ; l'activation du mode live demande SIRET, IBAN, pièce d'identité et informations de l'entreprise. Activer Stripe Tax si vous vendez à des particuliers ou hors de France (à voir avec votre comptable).
+10. **Stripe** (Phase 8) — stripe.com → le **mode test** suffit pour développer ; l'activation du mode live demande SIRET, IBAN, pièce d'identité et informations de l'entreprise. Franchise en base de TVA : pas de Stripe Tax ; la mention « TVA non applicable, art. 293 B du CGI » est ajoutée automatiquement au pied de chaque facture par l'application.
+    - Clés : `STRIPE_SECRET_KEY` (`sk_test_…`, type **Secret**, Production + Preview).
+    - Webhook : point de terminaison `https://www.getbrio.fr/api/stripe/webhook`, événements `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed` → secret `whsec_…` dans `STRIPE_WEBHOOK_SECRET` (Secret).
+    - Produits, prix et Portail client sont **créés par l'application** au premier paiement : rien à saisir à la main dans Stripe.
+    - Tests : `pnpm --filter web exec playwright test e2e/8-abonnement.spec.ts` (webhooks signés localement) ; `E2E_BASE_URL=https://www.getbrio.fr … e2e/live-stripe.spec.ts` (vrai Stripe en mode test, horloges de test).
 
 ## 4. Prérequis à votre niveau (non technique)
 

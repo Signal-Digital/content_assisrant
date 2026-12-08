@@ -215,7 +215,8 @@ Pourquoi réserver avant ? Si l'on débitait seulement après coup, deux génér
 - L'admin crée/modifie une offre en base ; le serveur crée le **Product/Price Stripe** correspondant (un prix Stripe n'étant pas modifiable, un changement de prix crée un nouveau Price et archive l'ancien ; les abonnés existants restent sur l'ancien prix sauf migration explicite).
 - Le client souscrit via **Stripe Checkout** ; il gère carte, factures et résiliation via le **Portail client Stripe**.
 - Webhooks traités de façon **idempotente** (table `stripe_events`) : `checkout.session.completed`, `customer.subscription.*`, `invoice.paid` (→ attribution des crédits du mois, une seule fois par facture), `invoice.payment_failed`.
-- **Accès « accompagnement »** : abonnement de source `manual` attribué par l'admin, sans Stripe ; crédits mensuels attribués par une tâche planifiée.
+- **Accès « accompagnement »** : abonnement de source `manual` attribué par l'admin, sans Stripe ; crédits mensuels attribués par une tâche planifiée (pg_cron).
+- **Mise en œuvre (Phase 8)** : le webhook n'appelle pas l'API Stripe ; il lit l'événement signé (métadonnées `organization_id` posées par Brio, contrôlées par le client Stripe enregistré). Ordre des événements non garanti par Stripe → `subscriptions.stripe_event_at` : un événement plus ancien est ignoré. Les crédits du mois sont attribués sur `invoice.paid` (`subscription_create`, `subscription_cycle`) ; une hausse d'offre (`subscription_update` payée au prorata) crédite la différence. Le paiement se fait sur la page Stripe Checkout (aucune clé publique nécessaire).
 - Politique de report des crédits non utilisés (cumul / remise à zéro / plafond) : **paramétrable par offre**.
 
 ---

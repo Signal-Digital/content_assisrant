@@ -93,7 +93,8 @@ export function SubscriptionValue({ data }: { data: DashboardData }) {
 export function subscriptionHint(data: DashboardData): string {
   if (data.subscription?.periodEnd) return `Renouvellement le ${dateFr.format(new Date(data.subscription.periodEnd))}`;
   if (data.subscription) return "Offre en cours";
-  return "Les offres seront bientôt disponibles";
+  if (data.accessMode === "trial") return "Crédits offerts : choisissez une offre pour continuer ensuite";
+  return "Découvrir les offres";
 }
 
 /** État vide pédagogique : ce qui apparaîtra ici et comment commencer. */

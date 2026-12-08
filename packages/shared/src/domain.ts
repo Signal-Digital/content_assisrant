@@ -54,7 +54,7 @@ export type AccessMode = (typeof accessModes)[number];
 
 export const accessModeLabels: Record<AccessMode, string> = {
   none: "Aucun accès",
-  trial: "Essai",
+  trial: "Essai gratuit",
   subscription: "Abonnement",
   included: "Inclus dans l'accompagnement",
 };

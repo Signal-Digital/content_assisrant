@@ -10,6 +10,8 @@ const serverEnvSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(20).optional(),
   ANTHROPIC_API_KEY: z.string().min(20).optional(),
   FAL_KEY: z.string().min(20).optional(),
+  STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_(test|live)_/, "STRIPE_SECRET_KEY invalide").optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, "STRIPE_WEBHOOK_SECRET invalide").optional(),
   // Tests de bout en bout uniquement : fournisseur IA factice (refusé sur Vercel).
   E2E_FAKE_AI: z.enum(["0", "1"]).default("0"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
@@ -24,6 +26,8 @@ export function serverEnv(): ServerEnv {
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || undefined,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || undefined,
     FAL_KEY: process.env.FAL_KEY || undefined,
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || undefined,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || undefined,
     E2E_FAKE_AI: process.env.E2E_FAKE_AI || undefined,
     LOG_LEVEL: process.env.LOG_LEVEL || undefined,
   });

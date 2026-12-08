@@ -153,8 +153,22 @@ erDiagram
 | notes | text | |
 | created_at, updated_at | | |
 
-**`stripe_events`** — idempotence des webhooks
-| id (PK = id d'événement Stripe) | type | payload jsonb | processed_at | error |
+**`stripe_events`** — idempotence des webhooks (Phase 8)
+| Colonne | Type | Notes |
+|---|---|---|
+| id | text PK | identifiant d'événement Stripe `evt_…` |
+| type, livemode | | |
+| organization_id | uuid FK | entreprise concernée (une fois traité) |
+| received_at, processed_at | timestamptz | `processed_at` renseigné = traité, jamais rejoué |
+| attempts, last_error | | erreurs de traitement (Stripe renvoie alors l'événement) |
+
+Le corps de l'événement n'est **pas** conservé (données personnelles : nom, adresse) ; Stripe le garde 30 jours.
+
+**`platform_settings`** — réglages de la plateforme, modifiables sans code (Phase 8)
+| key | value jsonb | description |
+|---|---|---|
+| `signup_bonus_credits` | `30` | crédits offerts une seule fois à chaque nouvelle entreprise (0 = désactivé) |
+| `stripe_portal_configuration` | `{test: {id, signature}, live: …}` | configuration du Portail client Stripe, créée par l'application |
 
 **`credit_operation_costs`** — coût de chaque opération IA, **modifiable en admin**
 | Colonne | Type | Notes |
@@ -203,7 +217,14 @@ erDiagram
 | `credits_capture(reservation_id)` | Confirme le débit (`reserved -= coût`), écrit `capture`. Idempotente. |
 | `credits_release(reservation_id, reason)` | Rembourse (`reserved -= coût`, `balance += coût`), écrit `release`. Idempotente. |
 | `credits_grant(org, amount, type, reference, actor, reason)` | Attribution (abonnement, admin, achat). Unicité par facture Stripe. |
-| `credits_expire_stale_reservations(older_than interval)` | Tâche planifiée : libère les réservations orphelines. |
+| `credits_expire_stale_reservations(older_than interval)` | Tâche planifiée (pg_cron, toutes les 15 min) : libère les réservations orphelines. |
+| `credits_grant_period(org, plan, idempotency_key, stripe_invoice_id)` | Crédits du mois. Applique d'abord la règle de report de l'offre : `reset` (le reste expire), `accumulate`, `capped` (on garde au plus `rollover_cap − monthly_credits`, l'excédent est tracé en `expiry`). Une seule fois par clé et par facture. |
+| `subscription_sync_stripe(org, plan, stripe_subscription_id, status, période, cancel_at_period_end, event_at)` | Enregistre l'état d'un abonnement Stripe ; ignore un événement plus ancien que le dernier appliqué ; clôt un accompagnement remplacé ; refuse qu'un abonnement change d'entreprise ; met à jour `organizations.access_mode`. |
+| `subscription_assign_manual(org, plan_code, actor, notes)` / `subscription_end_manual(org)` | Accompagnement sans Stripe : crée l'abonnement `manual` et crédite le 1er mois immédiatement. |
+| `credits_renew_manual_subscriptions()` | Tâche planifiée (pg_cron, toutes les heures) : renouvelle les périodes échues des accompagnements et crédite le mois, une seule fois par période. |
+| `organization_refresh_access(org)` | `included` (accompagnement), `subscription` (Stripe actif / en retard), `none` après résiliation, `trial` conservé pour un compte jamais abonné. |
+
+> **Implémenté en Phase 8** (`20261212090000_billing.sql`) : offres Essentiel 19 € / 150 crédits, Pro 39 € / 400, Business 79 € / 1 000 (report plafonné à 2 mois de crédits : 300 / 800 / 2 000), Accompagnement (non public, 400 crédits). Bonus d'inscription de 30 crédits par un déclencheur sur `organizations` (clé d'idempotence `signup_bonus`, entreprise passée en `trial`). Colonne `subscriptions.stripe_event_at`. 30 contrôles SQL (`009_billing.test.sql`).
 
 ### 3.3 Tâches et consommation IA
 
@@ -369,11 +390,12 @@ Chaque politique est couverte par des tests SQL (`supabase/tests/`, lancés par 
 - `(organization_id, created_at desc)` sur `content_ideas`, `posts`, `media_assets`, `credit_transactions`, `ai_usage_logs`, `jobs`
 - `jobs (status, run_after) where status = 'queued'` — récupération rapide par le worker
 - unique `credit_transactions (organization_id, type, idempotency_key)`
-- unique `credit_transactions (stripe_invoice_id) where type = 'grant_subscription'`
+- unique `credit_transactions (stripe_invoice_id) where stripe_invoice_id is not null`
+- unique `plans (stripe_product_id)`
 - unique partiel `subscriptions (organization_id) where status in ('active','trialing','past_due')`
 
 ## 6. Données d'initialisation (seed)
-- Offres **Starter / Pro / Business / Accompagnement** créées avec des valeurs **provisoires** (à remplacer par vos choix dans l'admin).
+- Offres **Essentiel / Pro / Business / Accompagnement** créées par la migration 009 avec vos choix (modifiables ensuite en base, puis dans l'admin en Phase 9).
 - Table `credit_operation_costs` remplie avec une proposition de barème.
 - Un compte administrateur créé par script à partir de votre e-mail (jamais en dur dans le code).
 
