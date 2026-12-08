@@ -1,0 +1,90 @@
+# ROADMAP — Planning de développement par phases
+
+> Principe : une phase à la fois, validée par vous avant de passer à la suivante.
+> À la fin de chaque phase : vérification, corrections, tests, documentation, compte rendu et liste de vos actions éventuelles.
+> Les durées sont exprimées en **jours de développement effectifs** (estimation réaliste, hors temps d'attente de vos validations ou de vos accès).
+
+| Phase | Contenu | Durée estimée | Accès requis de votre part avant de démarrer |
+|---|---|---|---|
+| 1 | Analyse et architecture | ✅ Ce document | — |
+| 2 | Socle technique | 2–3 j | Projet Supabase (staging), compte Vercel, compte Sentry |
+| 3 | Authentification et entreprises | 3–4 j | Nom de domaine + Resend, Turnstile |
+| 4 | Tableau de bord | 2 j | — |
+| 5 | Générateur IA (idées + rédaction) | 4–5 j | Clé API Anthropic, Upstash |
+| 6 | Studio photo | 5–7 j | Clé fournisseur images IA |
+| 7 | Studio vidéo | 8–10 j | Hébergeur worker, clé transcription |
+| 8 | Abonnements et crédits | 4–5 j | Compte Stripe (mode test) |
+| 9 | Administration | 4–5 j | — |
+| 10 | Tests, sécurité, mise en production | 4–6 j | Supabase production, Vercel Pro, Stripe live, textes légaux |
+| **Total** | | **≈ 36–48 jours** (soit environ 2 à 3 mois calendaires selon le rythme des validations) | |
+
+> Note : le moteur de crédits (réservation/capture) est posé dès la **Phase 5**, car toute opération IA doit être décomptée. La Phase 8 y branche Stripe et les attributions mensuelles. En attendant, des crédits de test seront attribués manuellement — **cela vous sera signalé comme provisoire**.
+
+---
+
+## Phase 1 — Analyse et architecture ✅
+- Examen de l'environnement (dépôt vide, Node 22, FFmpeg 6 disponible pour les tests locaux).
+- Architecture, dossiers, schéma de données, services, coûts, risques, planning.
+- **Livrables** : README.md, ARCHITECTURE.md, DATABASE.md, ROADMAP.md, ENVIRONMENT.md.
+- **Votre action** : relire et valider (ou demander des ajustements) ; trancher les décisions listées dans README.md.
+
+## Phase 2 — Socle technique
+- Monorepo pnpm + Turborepo ; Next.js + TypeScript strict + Tailwind + shadcn/ui.
+- Thème bleu nuit / blanc / turquoise, typographie, composants de base, mise en page avec navigation latérale (repliable, version mobile).
+- Supabase CLI, première migration (tables d'identité, RLS, fonctions d'aide), génération des types.
+- Clients Supabase (navigateur/serveur/admin), gestion d'erreurs, logs, Sentry, en-têtes de sécurité.
+- CI GitHub Actions (lint, types, tests).
+- **Vérification** : application qui démarre, déployée en preview sur Vercel, connectée à Supabase staging.
+
+## Phase 3 — Authentification et gestion des entreprises
+- Inscription, connexion, déconnexion, mot de passe oublié / réinitialisation, confirmation e-mail, gestion de session.
+- Création automatique de l'organisation ; assistant d'accueil.
+- Profil entreprise complet + identité visuelle (logo, couleurs, réseaux).
+- Tests RLS pgTAP (isolation entre entreprises).
+- **Vérification** : parcours Playwright complet inscription → profil ; tests d'isolation verts.
+
+## Phase 4 — Tableau de bord
+- Cartes : crédits disponibles, dernières créations, idées recommandées, publications finalisées, abonnement, consommation de crédits (graphique).
+- États vides pédagogiques pour les nouveaux clients.
+
+## Phase 5 — Générateur IA
+- Couche `packages/ai` (adaptateur Anthropic, prompts versionnés, sorties JSON validées).
+- Moteur de crédits (réservation / capture / libération, idempotence) + journal d'usage IA + limitation de débit.
+- Générateur d'idées (titre, description, plateforme, format, objectif, accroche, recommandation).
+- Générateur rédactionnel (description, accroches, CTA, hashtags, variantes) avec édition par le client.
+- Enregistrement en bibliothèque.
+- **Vérification** : appels réels à l'API Claude testés (jamais simulés sans vous le dire), test de remboursement en cas d'erreur, test de double clic.
+
+## Phase 6 — Studio photo
+- Import (upload direct, HEIC), recadrage, formats réseaux (1:1, 4:5, 9:16, 1.91:1), réglages (luminosité, contraste, netteté), amélioration automatique.
+- Ajout de textes et du logo, gabarits aux couleurs de la marque.
+- IA : détourage, retouche par instruction, agrandissement, génération de visuels — original toujours conservé, comparaison avant/après.
+- **Vérification** : tests sur un jeu de vos photos réelles ; choix final du fournisseur image avec vous.
+
+## Phase 7 — Studio vidéo
+- Worker Docker FFmpeg (file de jobs, progression temps réel, relances, nettoyage).
+- Import vidéo avec reprise, découpage, assemblage, transitions simples, titres, logo, format 9:16, export MP4.
+- Sous-titres automatiques (transcription, correction par le client, styles), incrustation.
+- **Vérification** : rendus réels de bout en bout, vidéos iPhone/Android, mesure des temps de rendu et des coûts.
+
+## Phase 8 — Abonnements et crédits
+- Synchronisation offres ↔ Stripe, Checkout, Portail client, webhooks idempotents.
+- Attribution mensuelle des crédits, report configurable, accès « accompagnement » sans Stripe.
+- Page abonnement, historique des crédits, factures.
+- **Vérification** : scénarios Stripe en mode test (paiement, échec, résiliation, changement d'offre) via Stripe CLI.
+
+## Phase 9 — Administration
+- Utilisateurs, entreprises, abonnements, offres (CRUD), coût des opérations, attribution de crédits, droits, suspension.
+- Consommation IA, coûts API par fournisseur/modèle/client, statistiques globales (MRR, clients actifs, marge estimée).
+- MFA obligatoire, journal d'audit consultable.
+
+## Phase 10 — Tests, sécurité, mise en production
+- Revue de sécurité complète, tests de charge légers, revue RLS, dépendances à jour.
+- Export / suppression RGPD, purge automatique, sauvegardes externes testées (restauration réelle).
+- Environnement de production (Supabase prod, Vercel Pro, domaine, Stripe live), monitoring et alertes.
+- Pages légales (fournies/validées par vous), checklist de lancement.
+
+---
+
+## Après le MVP (architecture déjà prête)
+Publication automatique et OAuth réseaux sociaux · calendrier éditorial · statistiques des publications · collaboration (invitations, rôles) · éditeur vidéo avancé · packs de crédits ponctuels · facturation annuelle · application mobile (PWA).

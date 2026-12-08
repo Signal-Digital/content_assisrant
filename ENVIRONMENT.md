@@ -1,0 +1,70 @@
+# ENVIRONMENT — Variables, comptes et prérequis
+
+> ⚠️ **Ne jamais coller une clé secrète dans le chat, dans un e-mail ou dans le code.**
+> Les clés se saisissent uniquement dans les tableaux de bord sécurisés (Vercel, hébergeur du worker) ou via le formulaire sécurisé que je vous proposerai au moment voulu.
+
+## 1. Environnements
+
+| Environnement | Usage | Supabase | Stripe |
+|---|---|---|---|
+| Local / session de développement | Développement et tests | Supabase CLI (local) ou projet staging | Mode test |
+| Staging (preview Vercel) | Vos validations de fin de phase | Projet `staging` | Mode test |
+| Production | Clients réels | Projet `production` (plan Pro, région UE) | Mode live |
+
+## 2. Variables d'environnement prévues
+
+### Application web (Vercel)
+| Variable | Secrète ? | Phase | Description |
+|---|---|---|---|
+| `NEXT_PUBLIC_SITE_URL` | non | 2 | URL publique du site |
+| `NEXT_PUBLIC_SUPABASE_URL` | non | 2 | URL du projet Supabase |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | non (publique par conception, protégée par RLS) | 2 | Clé publique Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | **OUI** | 2 | Accès serveur complet — jamais côté navigateur |
+| `SENTRY_DSN` / `SENTRY_AUTH_TOKEN` | DSN non / token **oui** | 2 | Suivi des erreurs |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY` | non / **oui** | 3 | Anti-robot |
+| `RESEND_API_KEY` | **OUI** | 3 | E-mails (aussi configuré comme SMTP dans Supabase Auth) |
+| `ANTHROPIC_API_KEY` | **OUI** | 5 | Génération de texte |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | non / **oui** | 5 | Limitation de débit |
+| `FAL_KEY` et/ou `OPENAI_API_KEY` | **OUI** | 6–7 | Images IA / transcription |
+| `STRIPE_SECRET_KEY` | **OUI** | 8 | Paiements |
+| `STRIPE_WEBHOOK_SECRET` | **OUI** | 8 | Vérification des webhooks |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | non | 8 | Clé publique Stripe |
+| `CRON_SECRET` | **OUI** | 5/8 | Protection des tâches planifiées |
+
+### Worker média
+`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY` / `OPENAI_API_KEY`, `SENTRY_DSN`, `WORKER_CONCURRENCY`, `WORKER_ID`.
+
+> Les **prix, crédits et coûts d'opérations ne sont pas des variables d'environnement** : ils sont en base et modifiables dans l'administration.
+
+Un fichier `.env.example` (sans aucune valeur secrète) sera fourni en Phase 2 ; les fichiers `.env*.local` seront exclus de Git.
+
+## 3. Comptes à créer — démarches détaillées
+
+Je vous guiderai pas à pas au début de chaque phase concernée. Vue d'ensemble :
+
+1. **Supabase** (Phase 2) — supabase.com → créer une organisation → projet `staging`, **région Europe (Paris ou Francfort)**, mot de passe de base fort conservé dans un gestionnaire de mots de passe. La production sera créée en Phase 10 (plan Pro, 25 $/mois).
+2. **Vercel** (Phase 2) — vercel.com → connexion avec GitHub → importer le dépôt. Gratuit pour les tests ; **plan Pro obligatoire avant toute commercialisation**.
+3. **Sentry** (Phase 2) — sentry.io, offre gratuite, projet Next.js.
+4. **Nom de domaine + Resend** (Phase 3) — acheter le domaine (OVH, Gandi…) ; sur resend.com ajouter le domaine et copier les enregistrements DNS (SPF, DKIM) chez le registrar. Je vous fournirai la liste exacte.
+5. **Cloudflare Turnstile** (Phase 3) — gratuit, création d'un « widget » pour votre domaine.
+6. **Anthropic** (Phase 5) — platform.claude.com → créer un compte organisation → ajouter un moyen de paiement et un crédit initial (ex. 20–50 $) → **définir une limite de dépense mensuelle** → créer une clé API dédiée « production » et une « staging ».
+7. **Upstash** (Phase 5) — upstash.com, base Redis gratuite, région UE.
+8. **fal.ai et/ou OpenAI** (Phase 6–7) — compte, crédit prépayé (10–20 $ suffisent pour les tests), limite de dépense, clé API.
+9. **Fly.io ou Scaleway** (Phase 7) — compte + carte bancaire ; je déploierai le worker.
+10. **Stripe** (Phase 8) — stripe.com → le **mode test** suffit pour développer ; l'activation du mode live demande SIRET, IBAN, pièce d'identité et informations de l'entreprise. Activer Stripe Tax si vous vendez à des particuliers ou hors de France (à voir avec votre comptable).
+
+## 4. Prérequis à votre niveau (non technique)
+
+**Aucune compétence en programmation n'est nécessaire.** Il vous faudra :
+- Savoir naviguer dans les tableaux de bord des services ci-dessus (je fournis les étapes clic par clic).
+- Un **gestionnaire de mots de passe** (Bitwarden, 1Password…) pour conserver les accès.
+- Une **carte bancaire professionnelle** pour les services payants.
+- Le temps de **tester chaque fin de phase** sur l'URL de préproduction (30 min à 1 h par phase) et me faire vos retours.
+
+**Côté entreprise / juridique (avant la mise en vente)** :
+- Structure juridique et SIRET (requis par Stripe live).
+- CGU, CGV, politique de confidentialité, mentions légales, registre des traitements RGPD — idéalement relus par un juriste (je peux préparer des projets de base, qui ne remplacent pas un avis juridique).
+- Échange avec votre **expert-comptable** : TVA, facturation électronique 2026–2027, traitement comptable des abonnements.
+
+## 5. Outils de l'environnement de développement
+- Node.js 22, pnpm, Supabase CLI, Stripe CLI, FFmpeg 6+, Docker (worker), Playwright (tests navigateur).
