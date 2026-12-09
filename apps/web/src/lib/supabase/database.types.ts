@@ -489,6 +489,31 @@ export type Database = {
           },
         ]
       }
+      cron_runs: {
+        Row: {
+          details: NonNullable<Json>
+          id: number
+          job: string
+          ok: boolean
+          ran_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          details?: NonNullable<Json>
+          id?: never
+          job: string
+          ok: boolean
+          ran_at?: string
+        }
+        Update: {
+          details?: NonNullable<Json>
+          id?: never
+          job?: string
+          ok?: boolean
+          ran_at?: string
+        }
+        Relationships: []
+      }
       data_requests: {
         Row: {
           completed_at: string | null

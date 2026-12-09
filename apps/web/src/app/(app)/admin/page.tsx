@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/layout/page-header";
 import { requireStaff } from "@/features/admin/auth";
-import { STORAGE_LIMITS, getAiCosts, getOverview, getStorageUsage } from "@/features/admin/queries";
+import { STORAGE_LIMITS, getAiCosts, getLastCronRun, getOverview, getStorageUsage } from "@/features/admin/queries";
 import {
   AdminNotice,
   AdminTabs,
@@ -23,7 +23,13 @@ export default async function AdminHome({
 }) {
   const user = await requireStaff();
   const params = await searchParams;
-  const [o, costs, storage] = await Promise.all([getOverview(), getAiCosts(30), getStorageUsage()]);
+  const [o, costs, storage, purge] = await Promise.all([
+    getOverview(),
+    getAiCosts(30),
+    getStorageUsage(),
+    getLastCronRun("purge"),
+  ]);
+  const purgeLate = !purge || purge.late;
   const mb = (b: number) => `${nf(Math.round(b / 1024 ** 2))} Mo`;
   const storageAlert = storage.filesRatio >= 0.8 || storage.databaseRatio >= 0.8;
   const costEurCents = Math.round(o.ai_cost_usd_30d * o.usd_to_eur_rate * 100);
@@ -57,6 +63,19 @@ export default async function AdminHome({
           l&apos;offre Supabase Pro avant d&apos;atteindre la limite : au-delà, les clients ne pourraient plus importer de fichiers.
         </p>
       )}
+      <p
+        data-testid="derniere-purge"
+        className={`text-sm ${purge?.ok && !purgeLate ? "text-muted-foreground" : "text-amber-800"}`}
+      >
+        Vidage automatique de la corbeille :{" "}
+        {purge
+          ? `${purge.ok ? "réussi" : "en échec"} le ${new Date(purge.ran_at).toLocaleString("fr-FR", {
+              timeZone: "Europe/Paris",
+              dateStyle: "long",
+              timeStyle: "short",
+            })}${purge.ok ? ` (${nf(Number((purge.details as { media?: number }).media ?? 0))} fichier(s) supprimé(s))` : ""}${purgeLate ? " — aucune exécution depuis plus de 36 h, vérifiez CRON_SECRET sur Vercel." : ""}`
+          : "pas encore exécuté (chaque nuit vers 4 h 40)."}
+      </p>
       <section
         aria-label="Chiffres clés"
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"

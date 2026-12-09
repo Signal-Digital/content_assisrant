@@ -252,3 +252,16 @@ export async function getStorageUsage() {
     databaseRatio: database / STORAGE_LIMITS.database,
   };
 }
+
+/** Dernière exécution de chaque tâche planifiée (null si elle n'a jamais tourné). */
+export async function getLastCronRun(job: string) {
+  const { data } = await createAdminClient()
+    .from("cron_runs")
+    .select("ok, details, ran_at")
+    .eq("job", job)
+    .order("ran_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  return { ...data, late: Date.now() - new Date(data.ran_at).getTime() > 36 * 3_600_000 };
+}

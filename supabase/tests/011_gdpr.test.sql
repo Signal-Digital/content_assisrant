@@ -106,6 +106,16 @@ select pg_temp.assert_error($$select count(*) from public.data_requests$$, '4250
   'le registre des demandes RGPD n''est pas lisible par les clients');
 select pg_temp.assert_error($$select * from public.media_purge_candidates(30)$$, '42501',
   'la liste de purge n''est pas accessible aux clients');
+select pg_temp.assert_error($$select count(*) from public.cron_runs$$, '42501',
+  'le journal des tâches planifiées n''est pas lisible par les clients');
+reset role;
+
+set role service_role;
+insert into public.cron_runs (job, ok, details) values ('purge', true, '{"media":0}');
+select pg_temp.assert_true((select count(*) >= 1 from public.cron_runs where job = 'purge'),
+  'le serveur enregistre les exécutions des tâches planifiées');
+select pg_temp.assert_error($$insert into public.cron_runs (job, ok) values ('Nom Invalide!', true)$$, '23514',
+  'un nom de tâche invalide est refusé');
 reset role;
 
 do $$ begin raise notice 'Tous les tests RGPD sont passés.'; end $$;

@@ -92,6 +92,8 @@ test.describe.serial("Administration", () => {
 
     await submitCode(page);
     await expect(page.getByTestId("kpi-mrr")).toBeVisible();
+    // Les spécifications RGPD (10) tournent après : ici, la ligne existe dans tous les cas.
+    await expect(page.getByTestId("derniere-purge")).toContainText("Vidage automatique de la corbeille");
     await expect(page.getByTestId("kpi-clients")).toBeVisible();
   });
 

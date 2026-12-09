@@ -65,6 +65,10 @@ test.describe.serial("RGPD", () => {
     const res = await request.get("/api/cron/purge", { headers: { Authorization: `Bearer ${E2E_CRON_SECRET}` } });
     expect(res.ok()).toBeTruthy();
     expect((await res.json()).media).toBeGreaterThanOrEqual(1);
+    const runs = await sql<{ ok: boolean }>(
+      `select ok from public.cron_runs where job = 'purge' and ran_at > now() - interval '5 minutes'`,
+    );
+    expect(runs.some((r) => r.ok), "exécution enregistrée pour l'administration").toBe(true);
 
     expect((await storage(`photos/${org}/corbeille-ancienne.jpg`)).ok).toBe(false);
     expect((await storage(`photos/${org}/thumbs/corbeille-ancienne.jpg`)).ok).toBe(false);
