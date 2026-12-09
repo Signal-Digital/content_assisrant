@@ -40,5 +40,5 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 
 ## 6. Exploitation
 - [ ] Supabase : passer à Pro dès les premiers clients payants (sauvegardes quotidiennes, pas de mise en pause, protection des mots de passe).
-- [ ] Plafonds de dépense configurés chez Anthropic et fal.ai.
+- [x] Plafonds de dépense : crédits prépayés et recharge automatique désactivée chez Anthropic et fal.ai (9 décembre 2026) ; la dépense maximale est le solde chargé.
 - [ ] Clé d'accès Supabase `brio-claude` : la supprimer ou la renouveler après le lancement (elle expire au bout de 30 jours).
