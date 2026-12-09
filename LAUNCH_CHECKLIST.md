@@ -15,7 +15,7 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 - [x] Fonctions de base de données : chemin de recherche figé, appel réservé au serveur (revue du 2026-12-08).
 - [x] Conseiller de sécurité Supabase traité (fonction `rls_auto_enable` fermée).
 - [ ] Protection contre les mots de passe divulgués (HaveIBeenPwned) : disponible avec Supabase Pro → à activer au passage en Pro.
-- [ ] Captcha Cloudflare Turnstile sur inscription / connexion / mot de passe oublié (clés à créer).
+- [x] Captcha Cloudflare Turnstile (mode Managed, getbrio.fr + www) sur inscription / connexion / mot de passe oublié ; vérifié par Supabase Auth (connexion sans jeton refusée en ligne le 9 décembre 2026). Les vérifications de mot de passe d'un utilisateur connecté passent par la clé serveur.
 - [ ] Double authentification de l'administrateur : prévoir un second appareil (Supabase ne propose pas de codes de secours).
 
 ## 3. Données et sauvegardes
