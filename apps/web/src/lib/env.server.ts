@@ -24,17 +24,25 @@ export type ServerEnv = z.infer<typeof serverEnvSchema>;
 let cached: ServerEnv | undefined;
 
 export function serverEnv(): ServerEnv {
-  cached ??= serverEnvSchema.parse({
-    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY || undefined,
-    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || undefined,
-    FAL_KEY: process.env.FAL_KEY || undefined,
-    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY || undefined,
-    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || undefined,
-    CRON_SECRET: process.env.CRON_SECRET || undefined,
-    E2E_FAKE_AI: process.env.E2E_FAKE_AI || undefined,
-    LOG_LEVEL: process.env.LOG_LEVEL || undefined,
-  });
+  cached ??= parseServerEnv();
   return cached;
+}
+
+/**
+ * Une variable invalide est ignorée (traitée comme absente) au lieu de faire planter tout le
+ * serveur : seul le module qui en dépend échoue. Son nom (jamais sa valeur) est signalé.
+ */
+function parseServerEnv(): ServerEnv {
+  const raw: Record<string, string | undefined> = {};
+  for (const key of Object.keys(serverEnvSchema.shape)) raw[key] = process.env[key] || undefined;
+  const result = serverEnvSchema.safeParse(raw);
+  if (result.success) return result.data;
+  const invalid = new Set(result.error.issues.map((i) => String(i.path[0])));
+  for (const key of invalid) {
+    console.error(`[env] Variable d'environnement serveur invalide, ignorée : ${key}`);
+    raw[key] = undefined;
+  }
+  return serverEnvSchema.parse(raw);
 }
 
 export function requireServerEnv<K extends keyof ServerEnv>(key: K): NonNullable<ServerEnv[K]> {
