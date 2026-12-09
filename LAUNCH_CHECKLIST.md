@@ -20,8 +20,8 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 
 ## 3. Données et sauvegardes
 - [x] Base de test séparée (`brio-tests`) : les tests ne touchent plus jamais la base du site en ligne (garde-fou dans le code).
-- [ ] Sauvegarde nocturne chiffrée (GitHub Actions) : ajouter les secrets `SUPABASE_DB_URL` et `BACKUP_PASSPHRASE`, lancer une première sauvegarde, vérifier la restauration.
-- [ ] Conserver la phrase `BACKUP_PASSPHRASE` hors de GitHub (gestionnaire de mots de passe) : sans elle, les sauvegardes sont illisibles.
+- [x] Sauvegarde nocturne chiffrée (GitHub Actions) : secrets ajoutés, première sauvegarde réussie le 9 décembre 2026 avec restauration complète vérifiée (comptage des lignes identique).
+- [x] Conserver la phrase `BACKUP_PASSPHRASE` hors de GitHub (gestionnaire de mots de passe) : sans elle, les sauvegardes sont illisibles.
 - [ ] Vidage de la corbeille (Vercel Cron) : ajouter `CRON_SECRET` sur Vercel, vérifier la première exécution.
 - [ ] Alerte d’espace dans l'administration (fichiers 1 Go, base 500 Mo sur l'offre gratuite).
 - [ ] Les fichiers (photos, vidéos, logos) ne sont pas dans la sauvegarde nocturne de la base : à ajouter au passage à Supabase Pro (sauvegardes incluses) ou par une copie du stockage.
