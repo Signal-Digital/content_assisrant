@@ -27,13 +27,14 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 - [ ] Les fichiers (photos, vidéos, logos) ne sont pas dans la sauvegarde nocturne de la base : à ajouter au passage à Supabase Pro (sauvegardes incluses) ou par une copie du stockage.
 
 ## 4. E-mails
-- [ ] Compte Resend + domaine getbrio.fr vérifié (enregistrements DNS chez OVH).
-- [ ] SMTP Resend configuré dans Supabase Auth ; modèles d'e-mails en français ; test réel d'inscription et de mot de passe oublié.
-- [ ] Adresse de contact (ex. contact@getbrio.fr) qui reçoit vraiment les messages.
+- [x] Compte Resend (offre gratuite, région Irlande) + domaine **signal-digital.fr** vérifié (DNS chez IONOS : DKIM `resend._domainkey`, MX et SPF sur `send`). Choix : e-mails envoyés depuis l'adresse de l'agence.
+- [x] SMTP Resend configuré dans Supabase Auth (expéditeur « Brio <contact@signal-digital.fr> », 30 e-mails/heure) ; 13 modèles en français (`supabase/email-templates/apply.py`) ; test réel d'inscription et de mot de passe oublié réussi le 9 décembre 2026 (boîte de réception, pas en spam).
+- [x] Adresse de contact contact@signal-digital.fr (boîte réelle de l'agence ; les réponses aux e-mails de Brio y arrivent).
 
 ## 5. Paiement (Stripe)
-- [ ] Activer le compte Stripe en mode réel (identité, SIRET, IBAN).
-- [ ] Clés live et webhook live sur Vercel (Production uniquement), test d'un vrai paiement puis remboursement.
+- [x] Compte Stripe activé en mode réel (entreprise individuelle, SIRET, IBAN, libellé GETBRIO.FR, double authentification).
+- [x] Clé live (accès complet sauf opérations sensibles : aucune sortie d'argent possible) et webhook live (6 événements, API 2026-11-18.endive) sur Vercel, Production uniquement.
+- [ ] Premier vrai paiement : reporté au premier client (abonnement actif, crédits ajoutés, webhook reçu à vérifier ce jour-là), ainsi que la suppression d'un compte ayant un abonnement réel.
 - [ ] Liens vers les conditions et la confidentialité dans le portail client Stripe (ajoutés automatiquement sur une adresse https).
 - [ ] Passer à Vercel Pro le jour où les paiements réels démarrent (l'offre Hobby interdit l'usage commercial).
 
