@@ -42,3 +42,8 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 - [ ] Supabase : passer à Pro dès les premiers clients payants (sauvegardes quotidiennes, pas de mise en pause, protection des mots de passe).
 - [x] Plafonds de dépense : crédits prépayés et recharge automatique désactivée chez Anthropic et fal.ai (9 décembre 2026) ; la dépense maximale est le solde chargé.
 - [ ] Clé d'accès Supabase `brio-claude` : la supprimer ou la renouveler après le lancement (elle expire au bout de 30 jours).
+
+## 7. Référencement
+- [x] robots.txt, plan du site et aperçu de partage en ligne (espaces privés exclus).
+- [x] Google Search Console : domaine getbrio.fr vérifié (enregistrement TXT chez OVH) et plan du site `https://www.getbrio.fr/sitemap.xml` envoyé (9 décembre 2026).
+- [ ] Vérifier sous quelques jours que le plan du site est « Opération effectuée » et que les pages apparaissent dans « Pages ».
