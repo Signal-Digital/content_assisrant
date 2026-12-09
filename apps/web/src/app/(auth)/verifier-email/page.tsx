@@ -3,7 +3,7 @@ import Link from "next/link";
 import { MailCheck } from "lucide-react";
 import { AuthHeading } from "../auth-heading";
 
-export const metadata: Metadata = { title: "Vérifiez votre e-mail" };
+export const metadata: Metadata = { title: "Vérifiez votre e-mail", robots: { index: false, follow: false } };
 
 export default function VerifyEmailPage() {
   return (

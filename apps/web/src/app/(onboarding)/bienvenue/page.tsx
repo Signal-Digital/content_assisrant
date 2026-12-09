@@ -11,7 +11,7 @@ import { brandSections } from "@/features/brand/schemas";
 import { BrandSectionForm } from "@/features/brand/components/brand-section-form";
 import { signOutAction } from "@/features/auth/actions";
 
-export const metadata: Metadata = { title: "Bienvenue" };
+export const metadata: Metadata = { title: "Bienvenue", robots: { index: false, follow: false } };
 
 const steps = [
   { title: "Votre entreprise", description: "Présentez votre activité : l'IA s'en servira pour des contenus qui vous ressemblent." },

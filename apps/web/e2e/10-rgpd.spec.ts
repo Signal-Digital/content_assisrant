@@ -149,3 +149,21 @@ test("les pages légales sont publiques et liées depuis l'inscription", async (
   await expect(page.getByRole("link", { name: "conditions générales", exact: true })).toHaveAttribute("href", "/conditions");
   await expect(page.getByRole("link", { name: "politique de confidentialité", exact: true })).toHaveAttribute("href", "/confidentialite");
 });
+
+test("référencement : robots.txt, plan du site, aperçu de partage, espaces privés exclus", async ({ page, request }) => {
+  const robots = await (await request.get("/robots.txt")).text();
+  expect(robots).toContain("Disallow: /admin");
+  expect(robots).toContain("Disallow: /api/");
+  expect(robots).toMatch(/Sitemap: .*\/sitemap\.xml/);
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const path of ["/inscription", "/mentions-legales", "/conditions", "/confidentialite"]) expect(sitemap).toContain(`${path}</loc>`);
+  expect(sitemap).not.toContain("/tableau-de-bord");
+
+  await page.goto("/");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  const image = await request.get(new URL(og!).pathname + new URL(og!).search);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  await page.goto("/verifier-email");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+});

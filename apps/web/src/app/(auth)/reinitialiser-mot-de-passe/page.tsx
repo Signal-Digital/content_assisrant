@@ -4,7 +4,7 @@ import { getAuthClaims } from "@/lib/auth";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
 import { AuthHeading } from "../auth-heading";
 
-export const metadata: Metadata = { title: "Nouveau mot de passe" };
+export const metadata: Metadata = { title: "Nouveau mot de passe", robots: { index: false, follow: false } };
 
 export default async function ResetPasswordPage() {
   const claims = await getAuthClaims();

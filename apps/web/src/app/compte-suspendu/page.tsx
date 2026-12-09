@@ -3,7 +3,7 @@ import { ShieldAlert } from "lucide-react";
 import { signOutAction } from "@/features/auth/actions";
 import { SubmitButton } from "@/components/forms/submit-button";
 
-export const metadata: Metadata = { title: "Accès suspendu" };
+export const metadata: Metadata = { title: "Accès suspendu", robots: { index: false, follow: false } };
 
 export default function SuspendedPage() {
   return (
