@@ -108,7 +108,7 @@
 - **Vérifié en ligne le 2026-12-08** : premier compte administrateur activé sur www.getbrio.fr avec une vraie application d'authentification (double authentification validée, session sécurisée confirmée en base).
 - **Non fait volontairement** : le choix du modèle Claude par action reste en lecture seule dans l'admin, car un changement de modèle ne peut pas être testé ici sans clé Anthropic ; il se fait en base par l'équipe technique après un test réel.
 
-## Phase 10 — Tests, sécurité, mise en production (en cours)
+## Phase 10 — Tests, sécurité, mise en production (terminée le 2026-12-09, quelques vérifications reportées)
 - Revue de sécurité complète, tests de charge légers, revue RLS, dépendances à jour.
 - Export / suppression RGPD, purge automatique, sauvegardes externes testées (restauration réelle).
 - Environnement de production économique, monitoring et alertes.
@@ -122,8 +122,17 @@
 - **Alerte d'espace** dans l'administration (offre gratuite : 1 Go de fichiers, 500 Mo de base).
 - Toute la suite repasse : 56 parcours Playwright, tests SQL et unitaires.
 
-**Écrit, en attente de vos accès** : sauvegarde nocturne chiffrée avec restauration testée (secrets GitHub), vidage de la corbeille (`CRON_SECRET` sur Vercel).
-**À faire** : captcha Turnstile, e-mails Resend en français, Stripe en mode réel, suivi des erreurs.
+**Fait et vérifié (2026-12-09)**
+- **Informations légales** renseignées (Giovani Zunino EI, nom commercial Brio, SIRET, adresse, contact) : plus aucun « à compléter » sur les trois pages.
+- **Sauvegarde nocturne** : première copie réussie avec restauration réelle et comptage identique ; phrase de chiffrement conservée hors de GitHub.
+- **Vidage de la corbeille** : `CRON_SECRET` en place ; chaque exécution est désormais enregistrée (table `cron_runs`, migration 013) et affichée dans l'administration. Première exécution nocturne à confirmer le 10 décembre.
+- **Correctif** : une variable d'environnement invalide faisait tomber tout le serveur (erreur 500) ; elle est maintenant ignorée et signalée, seul le module concerné échoue.
+- **E-mails** : Resend (offre gratuite, Irlande), domaine signal-digital.fr vérifié chez IONOS, SMTP branché sur Supabase Auth, 13 modèles en français aux couleurs de Brio (`supabase/email-templates/apply.py`). Inscription et mot de passe oublié testés en réel : reçus en boîte de réception.
+- **Stripe en mode réel** : compte activé, clé « accès complet sauf opérations sensibles » (aucune sortie d'argent possible), webhook live (6 événements). Produits, prix et portail créés automatiquement au premier paiement.
+- **Anti-robot Turnstile** sur inscription, connexion et mot de passe oublié, vérifié par Supabase (connexion sans jeton refusée en ligne).
+- Suppression de compte testée en réel sur le site en ligne. Suite complète : 57 parcours Playwright, 62 tests unitaires, tests SQL ; aucune faille connue dans les dépendances.
+
+**Reporté (sans coût aujourd'hui)** : premier vrai paiement (au premier client), Vercel Pro et Supabase Pro (dès les premiers revenus), suivi des erreurs (Sentry, gratuit) et tests de charge légers (après le lancement), relecture juridique, accords de traitement des données (DPA) et plafonds de dépense IA (vos actions, voir `LAUNCH_CHECKLIST.md`).
 
 ---
 
