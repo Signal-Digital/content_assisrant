@@ -5,18 +5,18 @@
  */
 export const LEGAL = {
   /** Nom de l'entreprise ou, pour une entreprise individuelle, prénom et nom. */
-  editorName: null as string | null,
+  editorName: "Giovani Zunino EI, nom commercial Brio" as string | null,
   /** Ex. « Entrepreneur individuel (micro-entreprise) ». */
-  legalForm: null as string | null,
-  siret: null as string | null,
+  legalForm: "entrepreneur individuel" as string | null,
+  siret: "944 784 891 00011" as string | null,
   /** Adresse postale (ou adresse de domiciliation). */
-  address: null as string | null,
+  address: "7 rue de la Fée d'Argouges, 61150 Rânes, France" as string | null,
   /** Responsable de la publication (souvent la même personne). */
-  publicationDirector: null as string | null,
+  publicationDirector: "Giovani Zunino" as string | null,
   /** Adresse de contact affichée, ex. contact@getbrio.fr */
-  contactEmail: null as string | null,
+  contactEmail: "contact@signal-digital.fr" as string | null,
   /** Date d'entrée en vigueur des conditions (AAAA-MM-JJ). */
-  effectiveDate: null as string | null,
+  effectiveDate: "2026-12-09" as string | null,
   /** Franchise en base de TVA (art. 293 B du CGI) : choix confirmé en Phase 8. */
   vatExempt: true,
 };

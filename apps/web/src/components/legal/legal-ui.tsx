@@ -42,7 +42,12 @@ export function LegalPage({ title, updated, children }: { title: string; updated
       </header>
       <main className="mx-auto max-w-3xl px-6 py-10">
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        {updated && <p className="mt-2 text-sm text-muted-foreground">Dernière mise à jour : {updated}</p>}
+        {updated && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Dernière mise à jour :{" "}
+            {new Date(`${updated}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}
+          </p>
+        )}
         <div className="legal mt-8 space-y-6 leading-relaxed [&_h2]:mt-10 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:ml-5 [&_li]:list-disc [&_p]:text-foreground/90 [&_ul]:space-y-1">
           {children}
         </div>

@@ -4,7 +4,7 @@ Chaque ligne est cochée seulement quand elle a été **vérifiée** (pas seulem
 « Vous » = le propriétaire du service ; « Claude » = l'assistant de développement.
 
 ## 1. Informations légales (vous)
-- [ ] Remplir `apps/web/src/config/legal.ts` : nom ou raison sociale, forme juridique, SIRET, adresse, responsable de la publication, e-mail de contact, date d'entrée en vigueur. Tant qu'un champ manque, les pages affichent « [à compléter] ».
+- [x] Remplir `apps/web/src/config/legal.ts` : nom ou raison sociale, forme juridique, SIRET, adresse, responsable de la publication, e-mail de contact, date d'entrée en vigueur. Tant qu'un champ manque, les pages affichent « [à compléter] ».
 - [ ] Relire les pages `/mentions-legales`, `/conditions`, `/confidentialite` (modèles rédigés d'après le fonctionnement réel du service ; une relecture par un juriste est conseillée).
 - [ ] Vérifier les adresses des hébergeurs (Vercel, Supabase) et les garanties de transfert hors UE de chaque sous-traitant (Vercel, Stripe, Anthropic, fal.ai).
 - [ ] Signer / accepter les accords de traitement des données (DPA) proposés par Supabase, Vercel, Stripe, Anthropic, fal.ai.

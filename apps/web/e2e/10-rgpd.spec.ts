@@ -136,7 +136,11 @@ test("les pages légales sont publiques et liées depuis l'inscription", async (
     await page.goto(path);
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+    // Toutes les informations de l'éditeur sont renseignées (config/legal.ts).
+    await expect(page.getByTestId("legal-a-completer")).toHaveCount(0);
   }
+  await page.goto("/mentions-legales");
+  await expect(page.getByText("SIRET : 944 784 891 00011")).toBeVisible();
   await page.goto("/inscription");
   await expect(page.getByRole("link", { name: "conditions générales", exact: true })).toHaveAttribute("href", "/conditions");
   await expect(page.getByRole("link", { name: "politique de confidentialité", exact: true })).toHaveAttribute("href", "/confidentialite");
