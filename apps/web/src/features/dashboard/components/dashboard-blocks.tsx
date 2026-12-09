@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { cn, quoteFr } from "@/lib/utils";
 import type { DashboardData } from "../queries";
 
 const nf = (n: number) => n.toLocaleString("fr-FR");
@@ -191,7 +191,7 @@ export function IdeasList({ ideas }: { ideas: DashboardData["ideas"] }) {
             {idea.is_favorite && <span aria-hidden>★ </span>}
             {idea.title}
           </p>
-          {idea.hook && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">« {idea.hook} »</p>}
+          {idea.hook && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{quoteFr(idea.hook)}</p>}
           <p className="mt-2 flex flex-wrap gap-1.5">
             {idea.platform && <Badge variant="outline">{socialPlatformLabels[idea.platform as SocialPlatform]}</Badge>}
             {idea.format && <Badge variant="outline">{contentFormatLabels[idea.format as ContentFormat]}</Badge>}

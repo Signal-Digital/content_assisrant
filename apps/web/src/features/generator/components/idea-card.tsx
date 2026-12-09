@@ -9,6 +9,7 @@ import {
   type SocialPlatform,
 } from "@content-assistant/shared";
 import { Badge } from "@/components/ui/badge";
+import { quoteFr } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateIdeaAction } from "../actions";
@@ -43,7 +44,7 @@ export function IdeaCard({ idea }: { idea: Idea }) {
       </CardHeader>
       <CardContent className="flex-1 space-y-3 text-sm">
         {idea.hook && (
-          <blockquote className="border-l-2 border-turquoise pl-3 italic text-foreground/90">« {idea.hook} »</blockquote>
+          <blockquote className="border-l-2 border-turquoise pl-3 italic text-foreground/90">{quoteFr(idea.hook)}</blockquote>
         )}
         {idea.description && <p className="text-muted-foreground">{idea.description}</p>}
         {idea.creation_tip && (
