@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { FormField, fieldA11y } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Turnstile } from "@/components/forms/turnstile";
 import { signInAction } from "../actions";
 import { PasswordInput } from "./password-input";
 
@@ -27,6 +28,7 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
           Mot de passe oublié ?
         </Link>
       </div>
+      <Turnstile resetSignal={state} />
       <SubmitButton className="w-full" pendingLabel="Connexion…">
         Se connecter
       </SubmitButton>

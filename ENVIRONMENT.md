@@ -65,6 +65,9 @@ Je vous guiderai pas à pas au début de chaque phase concernée. Vue d'ensemble
 3. **Sentry** (Phase 2) — sentry.io, offre gratuite, projet Next.js.
 4. **Nom de domaine + Resend** (Phase 3) — acheter le domaine (OVH, Gandi…) ; sur resend.com ajouter le domaine et copier les enregistrements DNS (SPF, DKIM) chez le registrar. Je vous fournirai la liste exacte.
 5. **Cloudflare Turnstile** (Phase 3) — gratuit, création d'un « widget » pour votre domaine.
+    - Clé de site (publique) : `NEXT_PUBLIC_TURNSTILE_SITE_KEY` sur Vercel (Production), puis Redeploy. Clé secrète : uniquement dans Supabase → Authentication → Attack Protection → Captcha (Turnstile), jamais sur Vercel.
+    - Ordre impératif : déployer la clé de site d'abord, activer le captcha dans Supabase ensuite (sinon plus personne ne peut se connecter).
+    - Tests : la base « brio-tests » utilise la clé secrète de test Cloudflare `1x0000000000000000000000000000000AA` et `.env.local` la clé de site de test `1x00000000000000000000AA` (toujours validées).
 6. **Anthropic** (Phase 5) — platform.claude.com → créer un compte organisation → ajouter un moyen de paiement et un crédit initial (ex. 20–50 $) → **définir une limite de dépense mensuelle** → créer une clé API dédiée « production » et une « staging ».
 7. **Upstash** (Phase 5) — upstash.com, base Redis gratuite, région UE.
 8. **fal.ai et/ou OpenAI** (Phase 6–7) — compte, crédit prépayé (10–20 $ suffisent pour les tests), limite de dépense, clé API.

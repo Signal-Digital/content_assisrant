@@ -19,6 +19,8 @@ export function authErrorMessage(error: { code?: string; status?: number; messag
       return "Cette adresse e-mail n'est pas acceptée.";
     case "email_address_not_authorized":
       return "L'envoi d'e-mails vers cette adresse n'est pas encore activé (environnement de test).";
+    case "captcha_failed":
+      return "La vérification anti-robot n'a pas abouti. Patientez jusqu'à la coche verte, puis réessayez.";
     case "signup_disabled":
       return "Les inscriptions sont momentanément fermées.";
     case "session_not_found":

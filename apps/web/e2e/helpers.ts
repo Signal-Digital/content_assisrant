@@ -3,10 +3,20 @@ import { E2E_DOMAIN, E2E_PASSWORD } from "./supabase-admin";
 
 export const emailOf = (key: string) => `${key}@${E2E_DOMAIN}`;
 
+/**
+ * Attend le jeton anti-robot Turnstile (clé de test Cloudflare : toujours validée) avant
+ * d'envoyer un formulaire public. Sans widget sur la page, ne fait rien.
+ */
+export async function waitForCaptcha(page: Page) {
+  if ((await page.getByTestId("turnstile").count()) === 0) return;
+  await expect(page.locator('input[name="cf-turnstile-response"]')).not.toHaveValue("", { timeout: 20_000 });
+}
+
 export async function login(page: Page, key: string, password = E2E_PASSWORD) {
   await page.goto("/connexion");
   await page.getByLabel("Adresse e-mail").fill(emailOf(key));
   await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await waitForCaptcha(page);
   await page.getByRole("button", { name: "Se connecter" }).click();
 }
 

@@ -20,6 +20,11 @@ function str(formData: FormData, key: string): string {
   return typeof v === "string" ? v : "";
 }
 
+/** Jeton Turnstile (anti-robot), vérifié par Supabase Auth quand le captcha est activé. */
+function captchaToken(formData: FormData): string | undefined {
+  return str(formData, "cf-turnstile-response") || undefined;
+}
+
 export async function signUpAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const values = { fullName: str(formData, "fullName"), companyName: str(formData, "companyName"), email: str(formData, "email") };
   const parsed = signUpSchema.safeParse({ ...values, password: str(formData, "password"), acceptTerms: formData.get("acceptTerms") ?? undefined });
@@ -32,6 +37,7 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
     options: {
       data: { full_name: parsed.data.fullName, company_name: parsed.data.companyName },
       emailRedirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/bienvenue`,
+      captchaToken: captchaToken(formData),
     },
   });
 
@@ -52,7 +58,10 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error), values };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword(parsed.data);
+  const { data, error } = await supabase.auth.signInWithPassword({
+    ...parsed.data,
+    options: { captchaToken: captchaToken(formData) },
+  });
   if (error) {
     logger.warn({ code: error.code, status: error.status }, "auth.signin_failed");
     return { error: authErrorMessage(error), values };
@@ -69,12 +78,13 @@ export async function forgotPasswordAction(_prev: FormState, formData: FormData)
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${publicEnv().NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/reinitialiser-mot-de-passe`,
+    captchaToken: captchaToken(formData),
   });
 
   if (error) {
     logger.warn({ code: error.code, status: error.status }, "auth.reset_request_failed");
-    // On ne révèle jamais si l'adresse existe : seule la limitation de débit est signalée.
-    if (error.status === 429 || error.code?.startsWith("over_")) return { error: authErrorMessage(error), values };
+    // On ne révèle jamais si l'adresse existe : seules la limitation de débit et l'anti-robot sont signalés.
+    if (error.status === 429 || error.code?.startsWith("over_") || error.code === "captcha_failed") return { error: authErrorMessage(error), values };
   }
   return {
     success:

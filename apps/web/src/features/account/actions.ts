@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { verifyPassword } from "@/lib/supabase/verify-password";
 import { logger } from "@/lib/logger";
 import { authErrorMessage } from "@/features/auth/errors";
 import { fieldErrorsOf, passwordSchema, type FormState } from "@/features/auth/schemas";
@@ -41,12 +42,11 @@ export async function changePasswordAction(_prev: FormState, formData: FormData)
   });
   if (!parsed.success) return { fieldErrors: fieldErrorsOf(parsed.error) };
 
-  const supabase = await createClient();
   // Vérifie le mot de passe actuel avant tout changement.
-  const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: parsed.data.currentPassword });
-  if (verifyError) {
+  if (!(await verifyPassword(user.email, parsed.data.currentPassword))) {
     return { fieldErrors: { currentPassword: ["Mot de passe actuel incorrect."] } };
   }
+  const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     logger.warn({ code: error.code, userId: user.id }, "account.password_change_failed");
@@ -77,9 +77,9 @@ export async function deleteAccountAction(_prev: FormState, formData: FormData):
   const blocked = await deletionBlocker(user);
   if (blocked) return { error: blocked.reason };
 
-  const supabase = await createClient();
-  const { error: verifyError } = await supabase.auth.signInWithPassword({ email: user.email, password: parsed.data.password });
-  if (verifyError) return { fieldErrors: { password: ["Mot de passe incorrect."] } };
+  if (!(await verifyPassword(user.email, parsed.data.password))) {
+    return { fieldErrors: { password: ["Mot de passe incorrect."] } };
+  }
 
   try {
     await deleteAccount(user);
@@ -92,6 +92,7 @@ export async function deleteAccountAction(_prev: FormState, formData: FormData):
           : "La suppression n'a pas pu aller jusqu'au bout. Contactez-nous pour la terminer.",
     };
   }
+  const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   redirect("/compte-supprime");
 }

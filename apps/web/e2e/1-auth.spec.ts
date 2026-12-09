@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { emailOf, login } from "./helpers";
+import { emailOf, login, waitForCaptcha } from "./helpers";
 
 test.describe("Authentification", () => {
   test("une page protégée redirige vers la connexion en mémorisant la destination", async ({ page }) => {
@@ -28,6 +28,7 @@ test.describe("Authentification", () => {
   test("le mot de passe oublié ne révèle pas si le compte existe", async ({ page }) => {
     await page.goto("/mot-de-passe-oublie");
     await page.getByLabel("Adresse e-mail").fill("inconnu@e2e.content-assistant.test");
+    await waitForCaptcha(page);
     await page.getByRole("button", { name: "Recevoir le lien" }).click();
     await expect(page.getByText(/Si un compte existe avec cette adresse/)).toBeVisible();
   });
@@ -36,6 +37,7 @@ test.describe("Authentification", () => {
     await page.goto("/connexion?next=https://pirate.example");
     await page.getByLabel("Adresse e-mail").fill(emailOf("bruno"));
     await page.getByLabel("Mot de passe", { exact: true }).fill("Testeur2026");
+    await waitForCaptcha(page);
     await page.getByRole("button", { name: "Se connecter" }).click();
     // Bruno n'a pas fait l'accueil : il arrive sur l'assistant, jamais sur le site externe.
     await expect(page).toHaveURL(/localhost:3100\/bienvenue/);
@@ -46,5 +48,22 @@ test.describe("Authentification", () => {
     await expect(page).toHaveURL(/\/bienvenue/);
     await page.goto("/connexion");
     await expect(page).toHaveURL(/\/bienvenue|\/tableau-de-bord/);
+  });
+
+  test("anti-robot : le widget Turnstile protège les formulaires publics et Supabase exige son jeton", async ({ page, request }) => {
+    for (const path of ["/connexion", "/inscription", "/mot-de-passe-oublie"]) {
+      await page.goto(path);
+      await expect(page.getByTestId("turnstile")).toBeVisible();
+      await waitForCaptcha(page);
+      // Le jeton vient bien du vrai widget Cloudflare (cadre servi par challenges.cloudflare.com).
+      expect(page.frames().some((f) => f.url().startsWith("https://challenges.cloudflare.com/"))).toBe(true);
+    }
+    // Sans jeton, Supabase refuse la connexion, même avec le bon mot de passe.
+    const res = await request.post(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "" },
+      data: { email: emailOf("alice"), password: "Testeur2026" },
+    });
+    expect(res.status()).toBe(400);
+    expect((await res.json()).error_code).toBe("captcha_failed");
   });
 });

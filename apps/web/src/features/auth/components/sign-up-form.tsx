@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { FormField, fieldA11y } from "@/components/forms/form-field";
 import { FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
+import { Turnstile } from "@/components/forms/turnstile";
 import { signUpAction } from "../actions";
 import { PasswordInput } from "./password-input";
 
@@ -51,6 +52,7 @@ export function SignUpForm() {
           </p>
         )}
       </div>
+      <Turnstile resetSignal={state} />
       <SubmitButton className="w-full" pendingLabel="Création du compte…">
         Créer mon compte
       </SubmitButton>
