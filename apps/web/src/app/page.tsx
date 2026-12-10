@@ -5,7 +5,7 @@ import { BrandLogo } from "@/components/layout/brand-logo";
 import { LegalFooterLinks } from "@/components/legal/legal-ui";
 import { formatPrice, VAT_NOTE } from "@/features/billing/components/billing-sections";
 import { DEMO_EXAMPLE } from "@/features/marketing/demo-example";
-import { getPublicPricing, type PublicPricing } from "@/features/marketing/queries";
+import { creditsPerPost, getPublicPricing, type PublicPricing } from "@/features/marketing/queries";
 import { LEGAL } from "@/config/legal";
 import { cn } from "@/lib/utils";
 
@@ -162,6 +162,7 @@ export default async function HomePage() {
 }
 
 function Pricing({ pricing }: { pricing: PublicPricing }) {
+  const perPost = creditsPerPost(pricing.costs);
   return (
     <section id="tarifs" aria-labelledby="tarifs-titre" className="scroll-mt-8 space-y-8">
       <div className="max-w-2xl space-y-3">
@@ -190,6 +191,11 @@ function Pricing({ pricing }: { pricing: PublicPricing }) {
               <span className="text-4xl font-semibold">{formatPrice(p.priceCents, p.currency)}</span>
               <span className="text-white/70"> / mois</span>
             </p>
+            {perPost && (
+              <p className="mt-2 text-sm font-medium text-turquoise" data-testid="publications-par-mois">
+                ≈ {nf(Math.floor(p.monthlyCredits / perPost.total))} publications complètes par mois*
+              </p>
+            )}
             {p.description && <p className="mt-2 text-sm text-white/70">{p.description}</p>}
             <ul className="mt-4 flex-1 space-y-2 text-sm">
               {p.highlights.map((h) => (
@@ -209,7 +215,15 @@ function Pricing({ pricing }: { pricing: PublicPricing }) {
           </li>
         ))}
       </ul>
-      {LEGAL.vatExempt && <p className="text-xs text-white/60">{VAT_NOTE}</p>}
+      <div className="space-y-1 text-xs text-white/60">
+        {perPost && (
+          <p>
+            * Estimation prudente : pour chaque publication, une série de 5 idées ({perPost.ideas} crédits) et la rédaction
+            ({perPost.post} crédits). Les créations et retouches d&apos;images par IA consomment des crédits supplémentaires.
+          </p>
+        )}
+        {LEGAL.vatExempt && <p>{VAT_NOTE}</p>}
+      </div>
     </section>
   );
 }
@@ -251,6 +265,17 @@ function Faq({ pricing }: { pricing: PublicPricing | null }) {
     {
       q: "Que se passe-t-il quand mes crédits sont épuisés ?",
       a: <>Les actions d&apos;intelligence artificielle sont suspendues jusqu&apos;à la souscription d&apos;une formule ou au renouvellement mensuel de vos crédits. Vos contenus déjà créés restent accessibles.</>,
+    },
+    {
+      q: "Pourquoi pas ChatGPT ou Canva ?",
+      a: (
+        <>
+          Ce sont d&apos;excellents outils généralistes, mais il faut savoir quoi leur demander et tout réexpliquer à chaque fois.
+          Avec Brio, vous décrivez votre entreprise une seule fois (métier, clientèle, ton, couleurs, logo) et chaque idée, texte,
+          visuel ou vidéo en tient compte, sans écrire de consigne. Tout est réuni au même endroit, adapté à chaque réseau, et
+          pensé pour les commerçants, artisans et indépendants, en français.
+        </>
+      ),
     },
     {
       q: "Brio publie-t-il à ma place ?",

@@ -7,6 +7,7 @@ export type PublicPlan = {
   name: string;
   description: string | null;
   priceCents: number;
+  monthlyCredits: number;
   currency: string;
   highlights: string[];
   recommended: boolean;
@@ -31,7 +32,7 @@ export async function getPublicPricing(): Promise<PublicPricing | null> {
     const [plans, bonus, costs] = await Promise.all([
       db
         .from("plans")
-        .select("code, name, description, price_cents, currency, features")
+        .select("code, name, description, price_cents, currency, monthly_credits, features")
         .eq("is_public", true)
         .eq("is_active", true)
         .not("price_cents", "is", null)
@@ -48,6 +49,7 @@ export async function getPublicPricing(): Promise<PublicPricing | null> {
           name: p.name,
           description: p.description,
           priceCents: p.price_cents!,
+          monthlyCredits: p.monthly_credits,
           currency: p.currency,
           highlights: Array.isArray(f.highlights) ? f.highlights.filter((h): h is string => typeof h === "string") : [],
           recommended: f.recommended === true,
@@ -60,4 +62,16 @@ export async function getPublicPricing(): Promise<PublicPricing | null> {
     logger.error({ err: error }, "marketing.pricing_failed");
     return null;
   }
+}
+
+/**
+ * Crédits nécessaires pour une publication complète : une série de 5 idées puis la rédaction.
+ * Estimation prudente (la série d'idées est comptée en entier pour chaque publication).
+ * Null si l'un des deux coûts manque dans la base.
+ */
+export function creditsPerPost(costs: PublicPricing["costs"]): { ideas: number; post: number; total: number } | null {
+  const ideas = costs.find((c) => c.key === "ideas.generate")?.credits;
+  const post = costs.find((c) => c.key === "post.generate")?.credits;
+  if (!ideas || !post) return null;
+  return { ideas, post, total: ideas + post };
 }

@@ -169,8 +169,8 @@ test("référencement : robots.txt, plan du site, aperçu de partage, espaces pr
 });
 
 test("page d'accueil : tarifs lus dans la base, démo vidéo, exemple réel, questions", async ({ page, request }) => {
-  const plans = await sql<{ name: string; price_cents: number }>(
-    "select name, price_cents from public.plans where is_public and is_active and price_cents is not null order by sort_order",
+  const plans = await sql<{ name: string; price_cents: number; monthly_credits: number }>(
+    "select name, price_cents, monthly_credits from public.plans where is_public and is_active and price_cents is not null order by sort_order",
   );
   const [bonus] = await sql<{ v: number }>("select (value #>> '{}')::int as v from public.platform_settings where key = 'signup_bonus_credits'");
   const errors: string[] = [];
@@ -183,6 +183,12 @@ test("page d'accueil : tarifs lus dans la base, démo vidéo, exemple réel, que
     const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: p.price_cents % 100 ? 2 : 0 }).format(p.price_cents / 100);
     await expect(page.getByTestId("tarifs").getByRole("listitem").filter({ hasText: p.name }).first()).toContainText(euros);
   }
+  // Publications par mois = crédits mensuels / (série d'idées + rédaction), coûts lus dans la base.
+  const [per] = await sql<{ n: number }>(
+    "select sum(credits)::int as n from public.credit_operation_costs where is_active and operation_key in ('ideas.generate', 'post.generate')",
+  );
+  const counts = await page.getByTestId("publications-par-mois").allInnerTexts();
+  expect(counts.map((t) => Number(t.replace(/\D/g, "")))).toEqual(plans.map((p) => Math.floor(p.monthly_credits / per!.n)));
   if ((bonus?.v ?? 0) > 0) await expect(page.getByTestId("bonus-inscription")).toContainText(`${bonus!.v} crédits offerts`);
   await expect(page.getByText("TVA non applicable")).toBeVisible();
 
@@ -195,6 +201,8 @@ test("page d'accueil : tarifs lus dans la base, démo vidéo, exemple réel, que
   await video.evaluate(async (v: HTMLVideoElement) => { v.preload = "auto"; v.load(); await v.play(); });
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
 
+  await page.getByText("Pourquoi pas ChatGPT ou Canva ?").click();
+  await expect(page.getByText("sans écrire de consigne")).toBeVisible();
   await page.getByText("Qu'est-ce qu'un crédit ?").click();
   await expect(page.getByText("Génération de 5 idées de publications")).toBeVisible();
   expect(errors.filter((e) => /Content Security Policy|Refused/.test(e))).toEqual([]);
