@@ -34,6 +34,7 @@ test.describe.serial("Accueil et profil entreprise", () => {
     await page.getByLabel("Précisions (facultatif)").fill("Tutoyer les clients.");
     await page.getByLabel("Instagram").check();
     await page.getByLabel("TikTok").check();
+    await page.getByLabel(/Je ne souhaite pas apparaître face caméra/).check();
     await page.getByRole("button", { name: "Continuer" }).click();
 
     // Étape 4 — logo + couleurs
@@ -68,6 +69,8 @@ test.describe.serial("Accueil et profil entreprise", () => {
     await expect(page.getByLabel("Secteur d'activité")).toHaveValue("Boulangerie, pâtisserie");
     await expect(page.getByLabel("Fidéliser mes clients")).toBeChecked();
     await expect(page.getByLabel("TikTok")).toBeChecked();
+    await expect(page.getByLabel(/Je ne souhaite pas apparaître face caméra/)).toBeChecked();
+    expect((await orgOf(emailOf("alice"))).no_face_camera).toBe(true);
     await expect(page.locator("#color_primary")).toHaveValue("#7a3e1d");
 
     await page.getByLabel("Ville ou zone d'activité").fill("Lyon et Villeurbanne");

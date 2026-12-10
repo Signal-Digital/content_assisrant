@@ -33,6 +33,7 @@ export const brandSectionSchemas = {
     tone: z.enum(brandTones).nullable(),
     tone_notes: optionalText(1000, "Précisions"),
     social_networks: z.array(z.enum(socialPlatforms)),
+    no_face_camera: z.boolean(),
   }),
   identite: z.object({
     colors: z.object({ primary: hexColor, secondary: hexColor, accent: hexColor }),
@@ -61,6 +62,7 @@ export function parseBrandSection(section: BrandSection, formData: FormData) {
       tone: get("tone") || null,
       tone_notes: get("tone_notes"),
       social_networks: formData.getAll("social_networks"),
+      no_face_camera: formData.get("no_face_camera") === "on",
     },
     identite: {
       colors: { primary: get("color_primary"), secondary: get("color_secondary"), accent: get("color_accent") },

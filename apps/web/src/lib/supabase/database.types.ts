@@ -213,6 +213,7 @@ export type Database = {
           location: string | null
           logo_path: string | null
           marketing_goals: string[]
+          no_face_camera: boolean
           onboarding_completed_at: string | null
           organization_id: string
           products_services: string | null
@@ -232,6 +233,7 @@ export type Database = {
           location?: string | null
           logo_path?: string | null
           marketing_goals?: string[]
+          no_face_camera?: boolean
           onboarding_completed_at?: string | null
           organization_id: string
           products_services?: string | null
@@ -250,6 +252,7 @@ export type Database = {
           location?: string | null
           logo_path?: string | null
           marketing_goals?: string[]
+          no_face_camera?: boolean
           onboarding_completed_at?: string | null
           organization_id?: string
           products_services?: string | null

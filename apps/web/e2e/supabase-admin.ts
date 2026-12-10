@@ -98,8 +98,8 @@ export async function deleteTestUsers() {
 }
 
 export async function orgOf(email: string) {
-  const rows = await sql<{ id: string; logo_path: string | null }>(`
-    select o.id, b.logo_path from public.organizations o
+  const rows = await sql<{ id: string; logo_path: string | null; no_face_camera: boolean }>(`
+    select o.id, b.logo_path, b.no_face_camera from public.organizations o
     join auth.users u on u.id = o.created_by
     join public.brand_profiles b on b.organization_id = o.id
     where u.email = ${lit(email)}`);

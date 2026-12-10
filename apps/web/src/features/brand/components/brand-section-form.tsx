@@ -157,6 +157,15 @@ export function BrandSectionForm({ section, profile, mode, readOnly, logoUrl, su
                 ))}
               </div>
             </fieldset>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">Vos vidéos</legend>
+              <ChoiceCard type="checkbox" name="no_face_camera" value="on" defaultChecked={profile.no_face_camera}>
+                <span className="block font-medium">Je ne souhaite pas apparaître face caméra</span>
+                <span className="block text-xs text-muted-foreground">
+                  Les idées proposeront des vidéos sans vous montrer : écran filmé, produits, mains, voix off, texte à l&apos;écran.
+                </span>
+              </ChoiceCard>
+            </fieldset>
           </>
         )}
 

@@ -37,6 +37,14 @@ describe("prompts", () => {
     expect(block).not.toContain("Présentation");
   });
 
+  it("la préférence « pas de face caméra » ajoute une consigne, absente sinon", () => {
+    expect(brandBlock(brand)).not.toContain("face caméra");
+    const block = brandBlock({ ...brand, no_face_camera: true });
+    expect(block).toContain("ne souhaite pas apparaître face caméra");
+    // La consigne est placée hors de la fiche (qui ne contient que des données).
+    expect(block.indexOf("face caméra")).toBeGreaterThan(block.indexOf("</fiche_entreprise>"));
+  });
+
   it("la demande d'idées reprend les réseaux de l'entreprise par défaut", () => {
     expect(ideasUserPrompt({ platform: null, objective: null, theme: null }, ["instagram", "linkedin"])).toContain(
       "Instagram, LinkedIn",

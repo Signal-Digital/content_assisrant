@@ -111,7 +111,7 @@ export async function runGeneration<T, R extends Record<string, unknown>>(args: 
     admin
       .from("brand_profiles")
       .select(
-        "business_name, sector, location, description, products_services, target_audience, marketing_goals, tone, tone_notes, social_networks",
+        "business_name, sector, location, description, products_services, target_audience, marketing_goals, tone, tone_notes, social_networks, no_face_camera",
       )
       .eq("organization_id", orgId)
       .maybeSingle(),
