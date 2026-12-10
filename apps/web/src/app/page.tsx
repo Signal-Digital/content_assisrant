@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { ArrowRight, Check, Clapperboard, ImageIcon, Lightbulb, PenLine } from "lucide-react";
+import { ArrowRight, Check, Clapperboard, Gift, ImageIcon, Lightbulb, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layout/brand-logo";
 import { LegalFooterLinks } from "@/components/legal/legal-ui";
 import { formatPrice, VAT_NOTE } from "@/features/billing/components/billing-sections";
-import { DEMO_EXAMPLE } from "@/features/marketing/demo-example";
+import { PhoneMockup } from "@/features/marketing/components/phone-mockup";
 import { creditsPerPost, getPublicPricing, type PublicPricing } from "@/features/marketing/queries";
 import { LEGAL } from "@/config/legal";
 import { cn } from "@/lib/utils";
@@ -54,26 +54,35 @@ export default async function HomePage() {
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-24 px-6 py-12">
         {/* Accroche */}
         <section className="flex flex-col gap-12">
-          <div className="max-w-3xl space-y-6">
-            <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-sm text-turquoise">Instagram · TikTok · LinkedIn</p>
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-              Votre contenu marketing, <span className="text-turquoise">créé en quelques minutes</span>.
-            </h1>
-            <p className="text-lg text-white/75">
-              Idées, textes, visuels et vidéos pensés pour votre entreprise, sans compétence technique.
-            </p>
-            <div className="flex flex-wrap items-center gap-4">
-              <Button asChild size="lg" className="bg-turquoise text-navy-deep hover:bg-turquoise/90">
-                <Link href="/inscription">
-                  Commencer gratuitement <ArrowRight aria-hidden />
-                </Link>
-              </Button>
+          <div className="grid items-center gap-12 lg:grid-cols-[1fr_320px]">
+            <div className="max-w-3xl space-y-6">
+              <p className="inline-flex rounded-full bg-white/10 px-3 py-1 text-sm text-turquoise">Instagram · TikTok · LinkedIn</p>
+              <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+                Votre contenu marketing, <span className="text-turquoise">créé en quelques minutes</span>.
+              </h1>
+              <p className="text-lg text-white/75">
+                Idées, textes, visuels et vidéos pensés pour votre entreprise, sans compétence technique.
+              </p>
               {bonus > 0 && (
-                <p className="text-sm text-white/70" data-testid="bonus-inscription">
-                  {nf(bonus)} crédits offerts à l&apos;inscription, sans carte bancaire.
+                <p
+                  className="inline-flex items-center gap-2 rounded-xl border border-turquoise/40 bg-turquoise/15 px-4 py-3 text-base font-medium text-white"
+                  data-testid="bonus-inscription"
+                >
+                  <Gift className="size-5 shrink-0 text-turquoise" aria-hidden />
+                  <span>
+                    <strong className="text-turquoise">{nf(bonus)} crédits offerts</strong> pour essayer, sans carte bancaire
+                  </span>
                 </p>
               )}
+              <div>
+                <Button asChild size="lg" className="bg-turquoise text-navy-deep hover:bg-turquoise/90">
+                  <Link href="/inscription">
+                    {bonus > 0 ? "Essayer gratuitement" : "Commencer gratuitement"} <ArrowRight aria-hidden />
+                  </Link>
+                </Button>
+              </div>
             </div>
+            <PhoneMockup />
           </div>
 
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -119,22 +128,6 @@ export default async function HomePage() {
                   </li>
                 ))}
               </ol>
-
-              <figure className="rounded-xl bg-white p-5 text-navy shadow-xl" data-testid="exemple-publication">
-                <figcaption className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="rounded-full bg-navy px-2 py-0.5 font-medium text-white">{DEMO_EXAMPLE.idea.platform}</span>
-                  <span className="rounded-full border px-2 py-0.5">{DEMO_EXAMPLE.idea.format}</span>
-                  <span className="text-muted-foreground">Texte rédigé par Brio pendant cette vidéo, sans retouche</span>
-                </figcaption>
-                <p className="font-semibold">{DEMO_EXAMPLE.hook}</p>
-                <div className="mt-3 space-y-3 whitespace-pre-line text-sm text-navy/80">
-                  {DEMO_EXAMPLE.body.map((p) => (
-                    <p key={p}>{p}</p>
-                  ))}
-                  <p className="text-muted-foreground">…</p>
-                </div>
-                <p className="mt-3 text-sm text-turquoise-strong">{DEMO_EXAMPLE.hashtags.map((h) => `#${h}`).join(" ")}</p>
-              </figure>
             </div>
           </div>
         </section>
@@ -145,7 +138,10 @@ export default async function HomePage() {
 
         <section className="rounded-2xl bg-white/5 p-8 text-center">
           <h2 className="text-2xl font-semibold">Prêt à publier plus souvent ?</h2>
-          <p className="mt-2 text-white/75">Créez votre compte en une minute et préparez votre première publication.</p>
+          <p className="mt-2 text-white/75">
+            Créez votre compte en une minute et préparez votre première publication
+            {bonus > 0 ? <>, avec {nf(bonus)} crédits offerts.</> : "."}
+          </p>
           <Button asChild size="lg" className="mt-6 bg-turquoise text-navy-deep hover:bg-turquoise/90">
             <Link href="/inscription">
               Commencer gratuitement <ArrowRight aria-hidden />

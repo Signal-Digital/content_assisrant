@@ -193,6 +193,9 @@ test("page d'accueil : tarifs lus dans la base, démo vidéo, exemple réel, que
   await expect(page.getByText("TVA non applicable")).toBeVisible();
 
   await expect(page.getByTestId("exemple-publication")).toContainText("carte d'hiver");
+  // La maquette de téléphone lit la vraie vidéo en boucle, sans son, dès l'arrivée sur la page.
+  const phoneVideo = page.getByTestId("exemple-publication").locator("video");
+  await expect.poll(() => phoneVideo.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.3);
   const video = page.getByTestId("video-demo");
   await expect(video).toHaveAttribute("src", "/demo/brio-demo.mp4");
   expect((await request.get("/demo/brio-demo.mp4")).headers()["content-type"]).toContain("video/mp4");
