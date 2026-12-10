@@ -167,3 +167,35 @@ test("référencement : robots.txt, plan du site, aperçu de partage, espaces pr
   await page.goto("/verifier-email");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 });
+
+test("page d'accueil : tarifs lus dans la base, démo vidéo, exemple réel, questions", async ({ page, request }) => {
+  const plans = await sql<{ name: string; price_cents: number }>(
+    "select name, price_cents from public.plans where is_public and is_active and price_cents is not null order by sort_order",
+  );
+  const [bonus] = await sql<{ v: number }>("select (value #>> '{}')::int as v from public.platform_settings where key = 'signup_bonus_credits'");
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+
+  await page.goto("/");
+  const cards = page.getByTestId("tarifs").getByRole("listitem").filter({ has: page.getByRole("heading", { level: 3 }) });
+  await expect(cards).toHaveCount(plans.length);
+  for (const p of plans) {
+    const euros = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", minimumFractionDigits: p.price_cents % 100 ? 2 : 0 }).format(p.price_cents / 100);
+    await expect(page.getByTestId("tarifs").getByRole("listitem").filter({ hasText: p.name }).first()).toContainText(euros);
+  }
+  if ((bonus?.v ?? 0) > 0) await expect(page.getByTestId("bonus-inscription")).toContainText(`${bonus!.v} crédits offerts`);
+  await expect(page.getByText("TVA non applicable")).toBeVisible();
+
+  await expect(page.getByTestId("exemple-publication")).toContainText("carte d'hiver");
+  const video = page.getByTestId("video-demo");
+  await expect(video).toHaveAttribute("src", "/demo/brio-demo.mp4");
+  expect((await request.get("/demo/brio-demo.mp4")).headers()["content-type"]).toContain("video/mp4");
+  expect((await request.get("/demo/brio-demo.jpg")).status()).toBe(200);
+  // La vidéo se lit (pas de blocage par la politique de sécurité).
+  await video.evaluate(async (v: HTMLVideoElement) => { v.preload = "auto"; v.load(); await v.play(); });
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+
+  await page.getByText("Qu'est-ce qu'un crédit ?").click();
+  await expect(page.getByText("Génération de 5 idées de publications")).toBeVisible();
+  expect(errors.filter((e) => /Content Security Policy|Refused/.test(e))).toEqual([]);
+});
