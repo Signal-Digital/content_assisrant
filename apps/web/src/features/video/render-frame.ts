@@ -39,9 +39,7 @@ export function drawFrame(
     } else {
       // Fond : la même image agrandie et floutée ; devant : l'image entière.
       const c = computeCrop(sw, sh, W, H, 1, 0.5, 0.5);
-      ctx.filter = `blur(${Math.round(Math.min(W, H) * 0.03)}px) brightness(0.75)`;
-      ctx.drawImage(source, c.sx, c.sy, c.sw, c.sh, -W * 0.05, -H * 0.05, W * 1.1, H * 1.1);
-      ctx.filter = "none";
+      drawBlurred(ctx, source, c, W, H);
       const k = Math.min(W / sw, H / sh);
       const dw = sw * k;
       const dh = sh * k;
@@ -62,6 +60,34 @@ export function drawFrame(
     if (cue?.text.trim()) drawSubtitle(ctx, state.subtitles, cue.text, W, H);
   }
   ctx.restore();
+}
+
+/**
+ * Fond flou sans `ctx.filter` (ignoré par Safari, donc sur iPhone) : l'image est réduite
+ * dans une toute petite toile puis réagrandie avec lissage, ce qui la floute partout.
+ */
+let blurCanvas: HTMLCanvasElement | OffscreenCanvas | null = null;
+function drawBlurred(ctx: Ctx, source: FrameSource, c: { sx: number; sy: number; sw: number; sh: number }, W: number, H: number) {
+  const bw = Math.max(4, Math.round(W / 28));
+  const bh = Math.max(4, Math.round(H / 28));
+  if (!blurCanvas) {
+    blurCanvas = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(bw, bh) : document.createElement("canvas");
+  }
+  if (blurCanvas.width !== bw || blurCanvas.height !== bh) {
+    blurCanvas.width = bw;
+    blurCanvas.height = bh;
+  }
+  const small = blurCanvas.getContext("2d") as CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  if (small) {
+    small.imageSmoothingEnabled = true;
+    small.imageSmoothingQuality = "high";
+    small.drawImage(source, c.sx, c.sy, c.sw, c.sh, 0, 0, bw, bh);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(blurCanvas, 0, 0, bw, bh, -W * 0.05, -H * 0.05, W * 1.1, H * 1.1);
+  }
+  // Assombrit le fond pour détacher l'image entière posée devant.
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.fillRect(0, 0, W, H);
 }
 
 function drawLogo(ctx: Ctx, logo: CanvasImageSource & { width: number; height: number }, l: VideoState["logo"], W: number, H: number) {

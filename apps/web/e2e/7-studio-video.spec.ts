@@ -172,4 +172,34 @@ test.describe.serial("Studio vidéo", () => {
     });
     expect(upload.ok()).toBeFalsy();
   });
+  test("le fond flou fonctionne aussi sans filtre de toile (comme Safari sur iPhone)", async ({ page }) => {
+    // Safari ignore ctx.filter : on le neutralise pour reproduire l'iPhone.
+    await page.addInitScript(() => {
+      Object.defineProperty(CanvasRenderingContext2D.prototype, "filter", { configurable: true, get: () => "none", set: () => undefined });
+    });
+    await loginAndWait(page, "victor");
+    await page.goto("/studio-video");
+    await page.getByRole("button", { name: "Nouvelle vidéo" }).click();
+    await page.waitForURL(/\/studio-video\/[0-9a-f-]{36}$/);
+    await page.waitForLoadState("networkidle");
+    await page.getByTestId("import-videos").setInputFiles(fixture("video-paysage.mp4"));
+    await expect(clips(page)).toHaveCount(1, { timeout: 30_000 });
+    await expect.poll(() => previewHasImage(page), { timeout: 15_000 }).toBe(true);
+    // Bande du haut (hors de l'image entière) : fond présent, assombri et lisse (flou).
+    const band = await page.getByTestId("apercu-video").evaluate((c: HTMLCanvasElement) => {
+      const ctx = c.getContext("2d")!;
+      const y = Math.floor(c.height * 0.08);
+      const d = ctx.getImageData(0, y, c.width, 1).data;
+      let sum = 0, jump = 0;
+      for (let x = 0; x < c.width; x++) {
+        const v = d[x * 4]! + d[x * 4 + 1]! + d[x * 4 + 2]!;
+        sum += v;
+        if (x > 0) jump = Math.max(jump, Math.abs(v - (d[(x - 1) * 4]! + d[(x - 1) * 4 + 1]! + d[(x - 1) * 4 + 2]!)));
+      }
+      return { mean: sum / c.width, jump };
+    });
+    expect(band.mean).toBeGreaterThan(15);
+    expect(band.jump).toBeLessThan(40);
+    await page.getByTestId("apercu-video").screenshot({ path: "test-results/fond-flou-safari.png" });
+  });
 });
