@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { emailOf, loginAndWait } from "./helpers";
-import { generatorState, latestPostId } from "./supabase-admin";
+import { generatorState, grantCredits, latestPostId, sql } from "./supabase-admin";
 
 /**
  * Générateur IA avec le fournisseur FACTICE déclaré (E2E_FAKE_AI=1) : vérifie les crédits,
@@ -99,6 +99,38 @@ test.describe.serial("Générateur de contenus", () => {
     await page.goto("/redaction");
     await expect(page.getByTestId("cout-generation")).toContainText("crédits insuffisants");
     await expect(page.getByRole("button", { name: "Rédiger la publication" })).toBeDisabled();
+  });
+
+  test("la case « Créer aussi une image » rédige le texte puis crée l'image, payée une seule fois", async ({ page }) => {
+    await grantCredits(gaston, 11, "e2e-image-publication");
+    await loginAndWait(page, "gaston");
+    await page.goto("/redaction");
+    await expect(page.getByTestId("option-image")).toContainText("(+8 crédits)");
+    await page.getByLabel("Sujet de la publication").fill("Nouvelle bûche de Noël au chocolat");
+    await page.getByTestId("option-image").getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Rédiger la publication" }).click();
+    await page.waitForURL(/\/redaction\/[0-9a-f-]{36}\?nouveau=1&image=1/, { timeout: 20_000 });
+    await expect(page.getByText("Son image est en cours de création")).toBeVisible();
+    await expect(page.getByTestId("image-apercu")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("image-publication")).toContainText("Générée par IA");
+    await expect(page.getByRole("link", { name: "Ajouter mon logo ou un texte" })).toHaveAttribute("href", /\/studio-photo\/nouveau\?photo=/);
+
+    const id = await latestPostId(gaston);
+    const [row] = await sql<{ image_prompt: string | null; image_asset_id: string | null; ai_generated: boolean; op: string }>(`
+      select p.image_prompt, p.image_asset_id, m.ai_generated, g.operation_key as op
+      from public.posts p join public.media_assets m on m.id = p.image_asset_id
+      join public.ai_generations g on g.id = m.generation_id where p.id = '${id}'`);
+    expect(row).toMatchObject({ ai_generated: true, op: "image.generate" });
+    expect(row!.image_prompt).toContain("description de test");
+
+    // 11 − 3 (texte) − 8 (image) = 0. Recharger la page ne relance pas une image payante.
+    const before = await generatorState(gaston);
+    expect(before).toMatchObject({ balance: 0, reserved: 0 });
+    await page.reload();
+    await expect(page.getByTestId("image-apercu")).toBeVisible();
+    await expect(page.getByTestId("bouton-image")).toBeDisabled();
+    const after = await generatorState(gaston);
+    expect(after.generations).toBe(before.generations);
   });
 
   test("une autre entreprise ne peut pas ouvrir la publication", async ({ page }) => {

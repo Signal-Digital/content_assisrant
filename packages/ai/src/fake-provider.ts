@@ -48,6 +48,7 @@ export class FakeProvider implements TextProvider {
         body: "Corps de publication de test, produit sans IA.",
         cta: "Passez nous voir !",
         hashtags: ["test", "brio"],
+        image_description: "Une table en bois avec une tasse de café fumante, lumière du matin (description de test).",
       },
       usage: this.usage(settings),
       promptVersion: PROMPT_VERSION,

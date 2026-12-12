@@ -1,4 +1,3 @@
-// Fichier généré depuis la base Supabase — ne pas modifier à la main.
 export type Json =
   | string
   | number
@@ -928,6 +927,8 @@ export type Database = {
           hook_options: string[]
           id: string
           idea_id: string | null
+          image_asset_id: string | null
+          image_prompt: string | null
           organization_id: string
           platform: Database["public"]["Enums"]["social_platform"]
           published_at: string | null
@@ -951,6 +952,8 @@ export type Database = {
           hook_options?: string[]
           id?: string
           idea_id?: string | null
+          image_asset_id?: string | null
+          image_prompt?: string | null
           organization_id: string
           platform: Database["public"]["Enums"]["social_platform"]
           published_at?: string | null
@@ -973,6 +976,8 @@ export type Database = {
           hook_options?: string[]
           id?: string
           idea_id?: string | null
+          image_asset_id?: string | null
+          image_prompt?: string | null
           organization_id?: string
           platform?: Database["public"]["Enums"]["social_platform"]
           published_at?: string | null
@@ -1001,6 +1006,13 @@ export type Database = {
             columns: ["idea_id"]
             isOneToOne: false
             referencedRelation: "content_ideas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_image_asset_id_fkey"
+            columns: ["image_asset_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
             referencedColumns: ["id"]
           },
           {
@@ -1622,4 +1634,3 @@ export const Constants = {
     },
   },
 } as const
-

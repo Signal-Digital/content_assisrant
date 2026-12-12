@@ -8,6 +8,7 @@ import {
   ideasUserPrompt,
   normalizePost,
   postUserPrompt,
+  IMAGE_DESCRIPTION_RULE,
   toAiError,
   type BrandContext,
 } from "../index";
@@ -58,12 +59,20 @@ describe("prompts", () => {
     expect(p).toContain("plutôt court");
     expect(p).toContain("3 à 5 hashtags");
   });
+
+  it("demande une description d'image d'ambiance, sans faux produit ni texte", () => {
+    const p = postUserPrompt({ platform: "instagram", format: null, subject: "Carte d'hiver", objective: null, length: "moyen" });
+    expect(p).toContain(IMAGE_DESCRIPTION_RULE);
+    expect(IMAGE_DESCRIPTION_RULE).toContain("plutôt qu'un produit précis");
+    expect(IMAGE_DESCRIPTION_RULE).toContain("aucun texte");
+  });
 });
 
 describe("normalizePost", () => {
   it("nettoie les hashtags (#, espaces, doublons, caractères interdits)", () => {
-    const post = normalizePost({ title: " T ", hooks: [" A ", ""], body: "B", cta: "C", hashtags: ["#Lyon", "lyon", "Lyon", "pain levain", "!!", "x"] });
+    const post = normalizePost({ title: " T ", hooks: [" A ", ""], body: "B", cta: "C", hashtags: ["#Lyon", "lyon", "Lyon", "pain levain", "!!", "x"], image_description: "  Une   table  " });
     expect(post.hashtags).toEqual(["Lyon", "lyon", "painlevain"]);
+    expect(post.image_description).toBe("Une table");
     expect(post.hooks).toEqual(["A"]);
     expect(post.title).toBe("T");
   });

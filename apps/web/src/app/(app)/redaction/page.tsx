@@ -36,6 +36,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
             idea={idea}
             defaultPlatform={ctx.networks[0] ?? "instagram"}
             cost={ctx.postCost}
+            imageCost={ctx.imageCost}
             balance={ctx.balance}
             profileReady={ctx.profileReady}
           />

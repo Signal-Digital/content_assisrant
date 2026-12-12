@@ -11,7 +11,7 @@ import {
 import { IDEAS_PER_GENERATION } from "./schemas";
 
 /** Version des consignes : enregistrée avec chaque génération pour comparer les résultats. */
-export const PROMPT_VERSION = "2026-12-10.1";
+export const PROMPT_VERSION = "2026-12-12.1";
 
 export type BrandContext = {
   business_name: string | null;
@@ -41,6 +41,13 @@ export const platformRules: Record<SocialPlatform, string> = {
   linkedin:
     "LinkedIn : professionnel mais humain, partage d'expertise ou de coulisses, paragraphes courts, émojis rares. Texte de 600 à 1 800 caractères. 3 à 5 hashtags.",
 };
+
+/**
+ * Consigne pour la description de l'image d'illustration (créée ensuite par un modèle d'image).
+ * Une image IA ne montre pas les vrais produits de l'entreprise : on privilégie l'ambiance.
+ */
+export const IMAGE_DESCRIPTION_RULE =
+  "Décrivez enfin une image d'illustration pour cette publication : une ambiance, un lieu, un geste ou une scène en rapport avec le sujet et le métier, plutôt qu'un produit précis de l'entreprise (une image créée par IA ne montrerait pas ses vrais produits). Pas de visage reconnaissable, aucun texte, logo ni marque dans l'image.";
 
 export const postLengths = { court: "plutôt court", moyen: "de longueur moyenne", long: "plutôt développé" } as const;
 export type PostLength = keyof typeof postLengths;
@@ -124,6 +131,7 @@ export function postUserPrompt(r: PostRequest): string {
     r.objective ? `Objectif : ${marketingGoalLabels[r.objective]}.` : null,
     "Proposez 3 accroches différentes, puis le texte (sans l'accroche, qui sera placée au-dessus), un appel à l'action et les hashtags.",
     platformRules[r.platform],
+    IMAGE_DESCRIPTION_RULE,
   ]
     .filter(Boolean)
     .join("\n");

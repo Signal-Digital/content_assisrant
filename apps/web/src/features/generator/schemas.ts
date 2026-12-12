@@ -33,7 +33,31 @@ export const postFormSchema = z.object({
     .min(10, "Décrivez le sujet en quelques mots (10 caractères minimum).")
     .max(1500, "1 500 caractères maximum."),
   idea_id: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.uuid().optional()),
+  /** Case « Créer aussi une image » : l'image est créée juste après, sur la page de la publication. */
+  with_image: z.preprocess((v) => v === "on", z.boolean()),
 });
+
+/** Demande d'image d'illustration pour une publication existante. */
+export const postImageSchema = z.object({
+  postId: z.uuid(),
+  key: z.string().min(8).max(100),
+});
+
+export type PostImageRatio = "1:1" | "4:5" | "9:16" | "16:9";
+
+/** Format de l'image selon le réseau et le format : vertical pour la vidéo, portrait pour Instagram. */
+export function postImageRatio(platform: string, format: string | null): PostImageRatio {
+  if (format === "reel" || format === "story" || format === "video_short" || platform === "tiktok") return "9:16";
+  if (platform === "linkedin") return "1:1";
+  return "4:5";
+}
+
+/** Description envoyée au modèle d'image : celle de l'IA, sinon le titre et l'accroche. */
+export function postImageDescription(p: { image_prompt: string | null; title: string; hook: string | null }): string {
+  const own = p.image_prompt?.trim();
+  if (own) return own.slice(0, 600);
+  return `Illustration d'ambiance pour une publication intitulée « ${p.title} »${p.hook ? ` : ${p.hook}` : ""}`.slice(0, 600);
+}
 
 const hashtag = z
   .string()

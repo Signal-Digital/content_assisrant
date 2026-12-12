@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { IdeasRequest, PostRequest } from "@content-assistant/ai";
+import { IMAGE_PROMPT_VERSION, type IdeasRequest, type ImageResult, type PostRequest } from "@content-assistant/ai";
+import { storeAiImage } from "@/features/studio/ai-store";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
 import { fieldErrorsOf } from "@/features/auth/schemas";
-import { runGeneration } from "./orchestrate";
-import { ideasFormSchema, postEditSchema, postFormSchema } from "./schemas";
+import { runGeneration, type ImageGenerated } from "./orchestrate";
+import { ideasFormSchema, postEditSchema, postFormSchema, postImageDescription, postImageRatio, postImageSchema } from "./schemas";
 
 export type GeneratorState = {
   error?: string;
@@ -118,6 +119,7 @@ export async function generatePostAction(_prev: GeneratorState, formData: FormDa
           body: post.body.slice(0, 5000),
           cta: post.cta.slice(0, 300),
           hashtags: post.hashtags,
+          image_prompt: post.image_description || null,
           generation_id: generationId,
         })
         .select("id")
@@ -133,7 +135,7 @@ export async function generatePostAction(_prev: GeneratorState, formData: FormDa
   if (!outcome.ok) return done({ error: outcome.message });
   revalidatePath("/bibliotheque");
   revalidatePath("/tableau-de-bord");
-  redirect(`/redaction/${outcome.result.post_id as string}?nouveau=1`);
+  redirect(`/redaction/${outcome.result.post_id as string}?nouveau=1${f.with_image ? "&image=1" : ""}`);
 }
 
 /** Enregistre les modifications d'une publication (brouillon ou finalisée). */
@@ -200,4 +202,63 @@ export async function trashPostAction(formData: FormData): Promise<void> {
   revalidatePath("/bibliotheque");
   revalidatePath("/tableau-de-bord");
   redirect("/bibliotheque?supprime=1");
+}
+
+export type PostImageResult = { ok: true; assetId: string } | { ok: false; error: string; code?: string };
+
+/**
+ * Crée l'image d'illustration d'une publication (opération « image.generate », coût lu en base).
+ * La description vient de l'IA de rédaction ; le format suit le réseau. L'image est enregistrée
+ * dans la médiathèque, marquée « générée par IA », puis rattachée à la publication.
+ * En cas d'échec, les crédits ne sont pas débités et le texte reste intact.
+ */
+export async function generatePostImageAction(input: { postId: string; key: string }): Promise<PostImageResult> {
+  const user = await requireUser();
+  const parsed = postImageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: "Demande invalide. Rechargez la page." };
+  const org = user.organization.id;
+
+  // La publication doit appartenir à l'entreprise (lecture soumise aux règles RLS).
+  const supabase = await createClient();
+  const { data: post } = await supabase
+    .from("posts")
+    .select("id, platform, format, title, hook, image_prompt")
+    .eq("id", parsed.data.postId)
+    .eq("organization_id", org)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!post) return { ok: false, error: "Publication introuvable." };
+
+  const description = postImageDescription(post);
+  const aspectRatio = postImageRatio(post.platform, post.format);
+
+  const outcome = await runGeneration<ImageResult, { assetId: string; post_id: string }>({
+    user,
+    operationKey: "image.generate",
+    idempotencyKey: parsed.data.key,
+    requireBrand: false,
+    request: { operation: "image.generate", post_id: post.id, instruction: description, aspectRatio },
+    generate: async ({ image, settings }): Promise<ImageGenerated<ImageResult>> => {
+      const result = await image().run({ operation: "image.generate", description, aspectRatio }, settings.model);
+      return { data: result, provider: result.provider, promptVersion: IMAGE_PROMPT_VERSION, model: result.model, images: 1 };
+    },
+    persist: async (admin, generationId, result) => {
+      const { assetId } = await storeAiImage(admin, {
+        organizationId: org,
+        userId: user.id,
+        generationId,
+        bytes: result.bytes,
+        operation: "image.generate",
+      });
+      const { error } = await admin.from("posts").update({ image_asset_id: assetId }).eq("id", post.id).eq("organization_id", org);
+      if (error) throw error;
+      return { assetId, post_id: post.id };
+    },
+  });
+
+  if (!outcome.ok) return { ok: false, error: outcome.message, code: outcome.code };
+  revalidatePath(`/redaction/${post.id}`);
+  revalidatePath("/studio-photo");
+  revalidatePath("/tableau-de-bord");
+  return { ok: true, assetId: outcome.result.assetId };
 }

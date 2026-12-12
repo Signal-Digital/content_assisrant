@@ -1,15 +1,14 @@
 "use server";
 
-import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import sharp, { type Sharp } from "sharp";
+import sharp from "sharp";
 import { IMAGE_PROMPT_VERSION, type ImageInput, type ImageRequest, type ImageResult } from "@content-assistant/ai";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
 import { runGeneration, type ImageGenerated } from "@/features/generator/orchestrate";
 import { AI_INPUT_MAX_SIDE, UPSCALE_MAX_SOURCE_SIDE, aiPhotoSchema, type AiPhotoInput } from "./ai-schemas";
-import { PHOTO_MAX_SIDE, STORED_MAX_BYTES, THUMB_MAX_SIDE } from "./schemas";
+import { storeAiImage } from "./ai-store";
 
 export type AiPhotoResult = { ok: true; assetId: string } | { ok: false; error: string; code?: string };
 
@@ -85,45 +84,16 @@ export async function runAiPhotoAction(input: AiPhotoInput): Promise<AiPhotoResu
       const result = await image().run(request, settings.model);
       return { data: result, provider: result.provider, promptVersion: IMAGE_PROMPT_VERSION, model: result.model, images: 1 };
     },
-    persist: async (admin, generationId, result) => {
-      const keepAlpha = req.operation === "image.remove_background";
-      const stored = await prepareOutput(Buffer.from(result.bytes), keepAlpha);
-      const id = randomUUID();
-      const path = `${org}/${id}.${stored.ext}`;
-      const thumbPath = `${org}/thumbs/${id}.${stored.ext}`;
-      const bucket = admin.storage.from("photos");
-      const up = await bucket.upload(path, stored.main, { contentType: stored.mime, upsert: false });
-      if (up.error) throw up.error;
-      const upThumb = await bucket.upload(thumbPath, stored.thumb, { contentType: stored.mime, upsert: false });
-      if (upThumb.error) {
-        await bucket.remove([path]);
-        throw upThumb.error;
-      }
-      const { data: asset, error } = await admin
-        .from("media_assets")
-        .insert({
-          organization_id: org,
-          created_by: user.id,
-          kind: "image",
-          origin: "ai",
-          ai_generated: true,
-          generation_id: generationId,
-          parent_asset_id: source?.id ?? null,
-          storage_path: path,
-          mime_type: stored.mime,
-          size_bytes: stored.main.byteLength,
-          width: stored.width,
-          height: stored.height,
-          metadata: { thumb_path: thumbPath, ai_operation: req.operation },
-        })
-        .select("id")
-        .single();
-      if (error || !asset) {
-        await bucket.remove([path, thumbPath]);
-        throw error ?? new Error("insertion impossible");
-      }
-      return { assetId: asset.id };
-    },
+    persist: (admin, generationId, result) =>
+      storeAiImage(admin, {
+        organizationId: org,
+        userId: user.id,
+        generationId,
+        bytes: result.bytes,
+        operation: req.operation,
+        parentAssetId: source?.id ?? null,
+        keepAlpha: req.operation === "image.remove_background",
+      }),
   });
 
   if (!outcome.ok) return { ok: false, error: outcome.message, code: outcome.code };
@@ -138,36 +108,4 @@ async function prepareInput(bytes: Buffer, mime: string): Promise<ImageInput> {
   const pipeline = sharp(bytes).rotate().resize(AI_INPUT_MAX_SIDE, AI_INPUT_MAX_SIDE, { fit: "inside", withoutEnlargement: true });
   const out = png ? await pipeline.png().toBuffer() : await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
   return { bytes: new Uint8Array(out), mime: png ? "image/png" : "image/jpeg" };
-}
-
-/**
- * Normalise l'image produite : 4096 px au plus, métadonnées retirées, miniature de 480 px.
- * Le détourage garde la transparence (PNG) ; le reste est enregistré en JPEG.
- */
-async function prepareOutput(bytes: Buffer, keepAlpha: boolean) {
-  const base = sharp(bytes).rotate().resize(PHOTO_MAX_SIDE, PHOTO_MAX_SIDE, { fit: "inside", withoutEnlargement: true });
-  const encode = (s: Sharp, quality: number) =>
-    keepAlpha ? s.png({ compressionLevel: 9 }) : s.flatten({ background: "#ffffff" }).jpeg({ quality, mozjpeg: true });
-
-  let quality = 90;
-  let main = await encode(base.clone(), quality).toBuffer({ resolveWithObject: true });
-  while (main.data.byteLength > STORED_MAX_BYTES && quality > 50) {
-    quality -= 15;
-    main = await encode(base.clone(), quality).toBuffer({ resolveWithObject: true });
-  }
-  if (main.data.byteLength > STORED_MAX_BYTES) throw new Error("image produite trop lourde");
-
-  const thumb = await encode(
-    sharp(main.data).resize(THUMB_MAX_SIDE, THUMB_MAX_SIDE, { fit: "inside", withoutEnlargement: true }),
-    80,
-  ).toBuffer();
-
-  return {
-    main: main.data,
-    thumb,
-    width: main.info.width,
-    height: main.info.height,
-    mime: keepAlpha ? ("image/png" as const) : ("image/jpeg" as const),
-    ext: keepAlpha ? "png" : "jpg",
-  };
 }

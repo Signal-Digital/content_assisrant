@@ -24,6 +24,9 @@ export const postOutputSchema = z.object({
   body: z.string().describe("Texte de la publication, sans l'accroche ni les hashtags"),
   cta: z.string().describe("Appel à l'action final, une phrase"),
   hashtags: z.array(z.string()).describe("Hashtags sans le caractère #, adaptés au réseau"),
+  image_description: z
+    .string()
+    .describe("Description en français d'une image d'illustration pour cette publication, 1 à 3 phrases"),
 });
 
 export type IdeaOutput = z.infer<typeof ideaSchema>;
@@ -58,5 +61,6 @@ export function normalizePost(out: PostOutput): PostOutput {
     body: out.body.trim().slice(0, 5000),
     cta: out.cta.trim().slice(0, 300),
     hashtags,
+    image_description: (out.image_description ?? "").trim().replace(/\s+/g, " ").slice(0, 600),
   };
 }

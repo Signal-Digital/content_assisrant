@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
-import { Coins } from "lucide-react";
+import { useActionState, useState } from "react";
+import { Coins, ImageIcon } from "lucide-react";
 import {
   contentFormatLabels,
   contentFormats,
@@ -112,9 +112,11 @@ export function PostForm({
   initialKey,
   idea,
   defaultPlatform,
+  imageCost,
   ...cost
-}: CostProps & { initialKey: string; idea: IdeaPrefill | null; defaultPlatform: string }) {
+}: CostProps & { initialKey: string; idea: IdeaPrefill | null; defaultPlatform: string; imageCost: number | null }) {
   const [state, action] = useActionState<GeneratorState, FormData>(generatePostAction, {});
+  const [withImage, setWithImage] = useState(false);
   const key = state.nextKey ?? initialKey;
   const fe = state.fieldErrors ?? {};
   const disabled = !cost.profileReady || cost.cost === null || cost.balance < cost.cost;
@@ -170,7 +172,37 @@ export function PostForm({
       >
         <Textarea {...fieldA11y("subject", fe.subject, true)} defaultValue={subject} rows={5} maxLength={1500} required minLength={10} />
       </FormField>
+      {imageCost !== null && (
+        <label
+          className="flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-sm transition-colors hover:border-turquoise has-[:checked]:border-turquoise has-[:checked]:bg-turquoise-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+          data-testid="option-image"
+        >
+          <input
+            type="checkbox"
+            name="with_image"
+            value="on"
+            checked={withImage}
+            onChange={(e) => setWithImage(e.target.checked)}
+            className="mt-0.5 size-4 accent-turquoise-strong"
+          />
+          <span>
+            <span className="flex items-center gap-1.5 font-medium">
+              <ImageIcon className="size-4 text-turquoise-strong" aria-hidden />
+              Créer aussi une image d&apos;illustration (+{imageCost} crédit{imageCost > 1 ? "s" : ""})
+            </span>
+            <span className="mt-0.5 block text-muted-foreground">
+              Une image d&apos;ambiance en rapport avec le sujet, au bon format pour le réseau. Elle est créée juste après le
+              texte et rangée dans votre Studio photo.
+            </span>
+          </span>
+        </label>
+      )}
       <CostLine {...cost} />
+      {withImage && imageCost !== null && cost.balance < (cost.cost ?? 0) + imageCost && (
+        <p className="text-sm text-destructive">
+          Votre solde ne suffit pas pour le texte et l&apos;image : le texte sera rédigé, l&apos;image ne pourra pas être créée.
+        </p>
+      )}
       <FormMessage error={state.error} success={state.success} />
       <SubmitButton pendingLabel={PENDING} className="w-full sm:w-auto" disabled={disabled}>
         Rédiger la publication

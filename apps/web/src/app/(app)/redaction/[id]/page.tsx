@@ -8,9 +8,10 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/forms/form-message";
-import { getPost } from "@/features/generator/queries";
+import { getImageCostContext, getPost, getPostImage } from "@/features/generator/queries";
 import { trashPostAction } from "@/features/generator/actions";
 import { PostEditor } from "@/features/generator/components/post-editor";
+import { PostImage } from "@/features/generator/components/post-image";
 
 export const metadata: Metadata = { title: "Publication" };
 
@@ -19,13 +20,19 @@ export default async function PostPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ nouveau?: string }>;
+  searchParams: Promise<{ nouveau?: string; image?: string }>;
 }) {
   const user = await requireUser();
   const { id } = await params;
-  const { nouveau } = await searchParams;
+  const { nouveau, image: imageRequested } = await searchParams;
   const post = await getPost(user.organization.id, id);
   if (!post) notFound();
+  const [image, imageCost] = await Promise.all([
+    getPostImage(user.organization.id, post.image_asset_id),
+    getImageCostContext(user.organization.id),
+  ]);
+  // Clé stable pour la création automatique : l'identifiant de la génération du texte (unique).
+  const autoKey = imageRequested === "1" && post.generation_id ? `image:${post.generation_id}` : null;
 
   return (
     <div className="space-y-6">
@@ -52,7 +59,13 @@ export default async function PostPage({
         {post.format && <Badge variant="outline">{contentFormatLabels[post.format as ContentFormat]}</Badge>}
       </div>
       {nouveau && (
-        <FormMessage success="Votre publication est rédigée et enregistrée en brouillon. Relisez-la, choisissez l'accroche, puis copiez le texte." />
+        <FormMessage
+          success={
+            autoKey
+              ? "Votre publication est rédigée et enregistrée en brouillon. Son image est en cours de création, plus bas sur la page."
+              : "Votre publication est rédigée et enregistrée en brouillon. Relisez-la, choisissez l'accroche, puis copiez le texte."
+          }
+        />
       )}
       <PostEditor
         post={{
@@ -66,6 +79,13 @@ export default async function PostPage({
           hashtags: post.hashtags,
           status: post.status,
         }}
+      />
+      <PostImage
+        postId={post.id}
+        image={image}
+        autoKey={autoKey}
+        cost={imageCost.cost}
+        balance={imageCost.balance}
       />
     </div>
   );
