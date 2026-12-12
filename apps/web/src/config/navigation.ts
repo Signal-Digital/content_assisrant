@@ -1,5 +1,6 @@
 import {
   Building2,
+  CalendarDays,
   Clapperboard,
   CreditCard,
   FolderOpen,
@@ -49,6 +50,13 @@ export const navigation: NavGroup[] = [
         href: "/redaction",
         icon: PenLine,
         description: "Textes, accroches, appels à l'action et hashtags prêts à publier.",
+        phase: 5,
+      },
+      {
+        title: "Calendrier",
+        href: "/calendrier",
+        icon: CalendarDays,
+        description: "Planifiez vos publications dans le mois et suivez votre rythme.",
         phase: 5,
       },
       {

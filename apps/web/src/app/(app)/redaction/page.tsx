@@ -5,12 +5,14 @@ import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getGeneratorContext, getIdea } from "@/features/generator/queries";
 import { PostForm } from "@/features/generator/components/generator-forms";
+import { dayLabel, isDayKey } from "@/features/calendar/dates";
 
 export const metadata: Metadata = { title: "Rédaction" };
 
-export default async function WritingPage({ searchParams }: { searchParams: Promise<{ idee?: string }> }) {
+export default async function WritingPage({ searchParams }: { searchParams: Promise<{ idee?: string; date?: string }> }) {
   const user = await requireUser();
-  const { idee } = await searchParams;
+  const { idee, date } = await searchParams;
+  const scheduledDate = isDayKey(date) ? { key: date, label: dayLabel(date) } : null;
   const ideaId = idee && /^[0-9a-f-]{36}$/i.test(idee) ? idee : null;
   const [ctx, idea] = await Promise.all([
     getGeneratorContext(user.organization.id),
@@ -37,6 +39,7 @@ export default async function WritingPage({ searchParams }: { searchParams: Prom
             defaultPlatform={ctx.networks[0] ?? "instagram"}
             cost={ctx.postCost}
             imageCost={ctx.imageCost}
+            scheduledDate={scheduledDate}
             balance={ctx.balance}
             profileReady={ctx.profileReady}
           />

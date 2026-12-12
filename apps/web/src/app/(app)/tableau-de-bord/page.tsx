@@ -14,6 +14,8 @@ import { canEditOrganization, requireUser } from "@/lib/auth";
 import { brandCompletion, getBrandProfile } from "@/features/brand/queries";
 import { getDashboardData } from "@/features/dashboard/queries";
 import { ConsumptionChart } from "@/features/dashboard/components/consumption-chart";
+import { getWeekProgress } from "@/features/calendar/queries";
+import { WeekProgress } from "@/features/calendar/components/week-progress";
 import {
   EmptyState,
   FirstSteps,
@@ -34,7 +36,7 @@ export default async function DashboardPage() {
   if (profile && !profile.onboarding_completed_at && canEditOrganization(user)) redirect("/bienvenue");
 
   const completion = brandCompletion(profile);
-  const data = await getDashboardData(user.organization.id);
+  const [data, week] = await Promise.all([getDashboardData(user.organization.id), getWeekProgress(user.organization.id)]);
   // Le guide reste affiché tant qu'aucune publication n'a été rédigée.
   const isNew = data.counts.finalPosts === 0 && data.counts.drafts === 0;
   const firstName = user.fullName?.split(" ")[0];
@@ -84,6 +86,8 @@ export default async function DashboardPage() {
           href="/bibliotheque"
         />
       </section>
+
+      {!isNew && <WeekProgress data={week} link />}
 
       {isNew && <FirstSteps profileDone={completion === 100} hasIdeas={data.counts.ideas > 0} hasPosts={data.counts.finalPosts + data.counts.drafts > 0} />}
 

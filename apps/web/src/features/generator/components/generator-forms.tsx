@@ -113,8 +113,16 @@ export function PostForm({
   idea,
   defaultPlatform,
   imageCost,
+  scheduledDate,
   ...cost
-}: CostProps & { initialKey: string; idea: IdeaPrefill | null; defaultPlatform: string; imageCost: number | null }) {
+}: CostProps & {
+  initialKey: string;
+  idea: IdeaPrefill | null;
+  defaultPlatform: string;
+  imageCost: number | null;
+  /** Jour choisi depuis le calendrier (AAAA-MM-JJ), affiché en clair. */
+  scheduledDate?: { key: string; label: string } | null;
+}) {
   const [state, action] = useActionState<GeneratorState, FormData>(generatePostAction, {});
   const [withImage, setWithImage] = useState(false);
   const key = state.nextKey ?? initialKey;
@@ -126,6 +134,14 @@ export function PostForm({
     <form action={action} className="space-y-4" data-testid="form-redaction">
       <input type="hidden" name="idempotency_key" value={key} />
       {idea && <input type="hidden" name="idea_id" value={idea.id} />}
+      {scheduledDate && (
+        <>
+          <input type="hidden" name="scheduled_date" value={scheduledDate.key} />
+          <p className="rounded-lg bg-turquoise-soft px-3 py-2 text-sm" data-testid="date-prevue">
+            📅 Cette publication sera planifiée le <strong>{scheduledDate.label}</strong>.
+          </p>
+        </>
+      )}
       <div className="grid gap-4 sm:grid-cols-3">
         <FormField id="platform" label="Réseau" errors={fe.platform}>
           <NativeSelect {...fieldA11y("platform", fe.platform)} defaultValue={idea?.platform ?? defaultPlatform} required>

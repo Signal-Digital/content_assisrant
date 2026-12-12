@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { IMAGE_PROMPT_VERSION, type IdeasRequest, type ImageResult, type PostRequest } from "@content-assistant/ai";
 import { storeAiImage } from "@/features/studio/ai-store";
+import { isDayKey, scheduledValue } from "@/features/calendar/dates";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
@@ -120,6 +121,7 @@ export async function generatePostAction(_prev: GeneratorState, formData: FormDa
           cta: post.cta.slice(0, 300),
           hashtags: post.hashtags,
           image_prompt: post.image_description || null,
+          scheduled_for: f.scheduled_date && isDayKey(f.scheduled_date) ? scheduledValue(f.scheduled_date) : null,
           generation_id: generationId,
         })
         .select("id")
@@ -135,6 +137,7 @@ export async function generatePostAction(_prev: GeneratorState, formData: FormDa
   if (!outcome.ok) return done({ error: outcome.message });
   revalidatePath("/bibliotheque");
   revalidatePath("/tableau-de-bord");
+  revalidatePath("/calendrier");
   redirect(`/redaction/${outcome.result.post_id as string}?nouveau=1${f.with_image ? "&image=1" : ""}`);
 }
 

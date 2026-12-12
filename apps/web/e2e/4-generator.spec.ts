@@ -103,6 +103,11 @@ test.describe.serial("Générateur de contenus", () => {
 
   test("la case « Créer aussi une image » rédige le texte puis crée l'image, payée une seule fois", async ({ page }) => {
     await grantCredits(gaston, 11, "e2e-image-publication");
+    // Les tests précédents viennent de lancer plusieurs demandes : on les vieillit pour ne pas
+    // déclencher la limite anti-abus (5 demandes par minute), testée ailleurs.
+    await sql(`update public.ai_generations set created_at = created_at - interval '2 minutes'
+      where organization_id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+        where u.email = '${gaston}')`);
     await loginAndWait(page, "gaston");
     await page.goto("/redaction");
     await expect(page.getByTestId("option-image")).toContainText("(+8 crédits)");
@@ -131,6 +136,53 @@ test.describe.serial("Générateur de contenus", () => {
     await expect(page.getByTestId("bouton-image")).toBeDisabled();
     const after = await generatorState(gaston);
     expect(after.generations).toBe(before.generations);
+  });
+
+  test("calendrier : objectif de rythme, planification d'une publication, puis « publiée »", async ({ page }) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    await loginAndWait(page, "gaston");
+    await page.goto("/calendrier");
+    await expect(page.getByTestId("semaine-compte")).toHaveText("0");
+
+    await page.getByLabel("Mon objectif :").selectOption("3");
+    await page.getByTestId("form-objectif").getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByText("Objectif enregistré : 3 publications par semaine.")).toBeVisible();
+    await expect(page.getByTestId("semaine-compte")).toHaveText("0 sur 3");
+
+    // Une publication non datée se planifie depuis « À planifier ».
+    const todo = page.getByTestId("a-planifier").getByRole("listitem");
+    const count = await todo.count();
+    expect(count).toBeGreaterThan(0);
+    const title = (await todo.first().getByRole("link").textContent())!.trim();
+    await todo.first().getByLabel("Date de publication prévue").fill(today);
+    await todo.first().getByRole("button", { name: "Planifier" }).click();
+    await expect(page.getByText("Publication planifiée.")).toBeVisible();
+    await expect(page.getByTestId("a-planifier").getByRole("listitem")).toHaveCount(count - 1);
+    const cell = page.getByTestId("grille-mois").locator(`[data-day="${today}"]`);
+    await expect(cell.getByTestId("calendrier-publication")).toContainText(title);
+    await expect(page.getByTestId("semaine-compte")).toHaveText("1 sur 3");
+
+    // Sur la page de la publication : « Je l'ai publiée ».
+    await cell.getByTestId("calendrier-publication").first().click();
+    await expect(page.getByTestId("planification")).toContainText("Prévue le");
+    await page.getByRole("button", { name: "Je l'ai publiée" }).click();
+    await expect(page.getByText("Bravo, publication marquée comme publiée !")).toBeVisible();
+    await expect(page.getByTestId("planification")).toContainText("Publiée le");
+
+    await page.goto("/calendrier");
+    await expect(cell.getByLabel("Publiée")).toBeVisible();
+    await expect(page.getByTestId("semaine")).toContainText("1 déjà publiée");
+    await page.goto("/tableau-de-bord");
+    await expect(page.getByTestId("semaine-compte")).toHaveText("1 sur 3");
+  });
+
+  test("calendrier : le « + » d'un jour ouvre la rédaction avec la date", async ({ page }) => {
+    await loginAndWait(page, "gaston");
+    await page.goto("/redaction?date=2030-05-17");
+    await expect(page.getByTestId("date-prevue")).toContainText("Vendredi 17 mai");
+    await expect(page.locator('input[name="scheduled_date"]')).toHaveValue("2030-05-17");
+    await page.goto("/redaction?date=2030-02-30");
+    await expect(page.getByTestId("date-prevue")).toHaveCount(0);
   });
 
   test("une autre entreprise ne peut pas ouvrir la publication", async ({ page }) => {

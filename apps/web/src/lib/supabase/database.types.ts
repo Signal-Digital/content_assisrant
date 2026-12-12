@@ -215,6 +215,7 @@ export type Database = {
           no_face_camera: boolean
           onboarding_completed_at: string | null
           organization_id: string
+          posts_per_week: number | null
           products_services: string | null
           sector: string | null
           social_networks: Database["public"]["Enums"]["social_platform"][]
@@ -235,6 +236,7 @@ export type Database = {
           no_face_camera?: boolean
           onboarding_completed_at?: string | null
           organization_id: string
+          posts_per_week?: number | null
           products_services?: string | null
           sector?: string | null
           social_networks?: Database["public"]["Enums"]["social_platform"][]
@@ -254,6 +256,7 @@ export type Database = {
           no_face_camera?: boolean
           onboarding_completed_at?: string | null
           organization_id?: string
+          posts_per_week?: number | null
           products_services?: string | null
           sector?: string | null
           social_networks?: Database["public"]["Enums"]["social_platform"][]

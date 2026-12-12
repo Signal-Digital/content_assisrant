@@ -35,6 +35,11 @@ export const postFormSchema = z.object({
   idea_id: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.uuid().optional()),
   /** Case « Créer aussi une image » : l'image est créée juste après, sur la page de la publication. */
   with_image: z.preprocess((v) => v === "on", z.boolean()),
+  /** Jour choisi dans le calendrier (AAAA-MM-JJ) : la publication y est planifiée. */
+  scheduled_date: z.preprocess(
+    (v) => (v === "" || v === null ? undefined : v),
+    z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  ),
 });
 
 /** Demande d'image d'illustration pour une publication existante. */

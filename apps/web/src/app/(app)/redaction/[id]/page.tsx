@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Trash2 } from "lucide-react";
-import { contentFormatLabels, postStatusLabels, type ContentFormat, type PostStatus, type SocialPlatform } from "@content-assistant/shared";
+import { ArrowLeft, CalendarDays, Trash2 } from "lucide-react";
+import {
+  contentFormatLabels,
+  postStatusLabels,
+  socialPlatformLabels,
+  type ContentFormat,
+  type PostStatus,
+  type SocialPlatform,
+} from "@content-assistant/shared";
 import { requireUser } from "@/lib/auth";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +19,9 @@ import { getImageCostContext, getPost, getPostImage } from "@/features/generator
 import { trashPostAction } from "@/features/generator/actions";
 import { PostEditor } from "@/features/generator/components/post-editor";
 import { PostImage } from "@/features/generator/components/post-image";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PublishedToggle, ScheduleForm } from "@/features/calendar/components/calendar-forms";
+import { dayKeyOf, dayLabel } from "@/features/calendar/dates";
 
 export const metadata: Metadata = { title: "Publication" };
 
@@ -57,6 +67,7 @@ export default async function PostPage({
           {postStatusLabels[post.status as PostStatus]}
         </Badge>
         {post.format && <Badge variant="outline">{contentFormatLabels[post.format as ContentFormat]}</Badge>}
+        {post.published_at && <Badge className="bg-turquoise-soft text-turquoise-strong">Publiée</Badge>}
       </div>
       {nouveau && (
         <FormMessage
@@ -80,6 +91,24 @@ export default async function PostPage({
           status: post.status,
         }}
       />
+      <Card data-testid="planification">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <CalendarDays className="size-4 text-turquoise-strong" aria-hidden /> Planification
+          </CardTitle>
+          <CardDescription>
+            {post.published_at
+              ? `Publiée le ${dayLabel(dayKeyOf(post.published_at))}.`
+              : post.scheduled_for
+                ? `Prévue le ${dayLabel(dayKeyOf(post.scheduled_for))}. Une fois postée sur ${socialPlatformLabels[post.platform as SocialPlatform]}, cochez « Je l'ai publiée ».`
+                : "Choisissez le jour où vous comptez la publier : elle apparaîtra dans votre calendrier."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3">
+          <ScheduleForm postId={post.id} date={post.scheduled_for ? dayKeyOf(post.scheduled_for) : null} />
+          <PublishedToggle postId={post.id} publishedAt={post.published_at} />
+        </CardContent>
+      </Card>
       <PostImage
         postId={post.id}
         image={image}
