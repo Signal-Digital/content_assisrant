@@ -16,15 +16,22 @@ export function WeekProgress({ data, link = false, children }: { data: WeekProgr
   return (
     <div className="space-y-3 rounded-xl border bg-card p-4" data-testid="semaine">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-medium">
-          <CalendarDays className="size-4 text-turquoise-strong" aria-hidden />
-          Cette semaine :{" "}
-          <strong data-testid="semaine-compte">
-            {planned}
-            {goal ? ` sur ${goal}` : ""}
-          </strong>{" "}
-          {planned > 1 || (goal ?? 0) > 1 ? "publications prévues" : "publication prévue"}
-          {published > 0 && <span className="text-sm font-normal text-muted-foreground">· {published} déjà publiée{published > 1 ? "s" : ""}</span>}
+        <p className="flex items-start gap-2 font-medium">
+          <CalendarDays className="mt-1 size-4 shrink-0 text-turquoise-strong" aria-hidden />
+          <span>
+            Cette semaine :{" "}
+            <strong data-testid="semaine-compte">
+              {planned}
+              {goal ? ` sur ${goal}` : ""}
+            </strong>{" "}
+            {planned > 1 || (goal ?? 0) > 1 ? "publications prévues" : "publication prévue"}
+            {published > 0 && (
+              <span className="text-sm font-normal text-muted-foreground">
+                {" "}
+                · {published} déjà publiée{published > 1 ? "s" : ""}
+              </span>
+            )}
+          </span>
         </p>
         {link && (
           <Link href="/calendrier" className="text-sm font-medium text-turquoise-strong underline-offset-4 hover:underline">

@@ -289,6 +289,7 @@ export type Database = {
           is_favorite: boolean
           objective: string | null
           organization_id: string
+          planned_for: string | null
           platform: Database["public"]["Enums"]["social_platform"] | null
           status: Database["public"]["Enums"]["idea_status"]
           title: string
@@ -308,6 +309,7 @@ export type Database = {
           is_favorite?: boolean
           objective?: string | null
           organization_id: string
+          planned_for?: string | null
           platform?: Database["public"]["Enums"]["social_platform"] | null
           status?: Database["public"]["Enums"]["idea_status"]
           title: string
@@ -326,6 +328,7 @@ export type Database = {
           is_favorite?: boolean
           objective?: string | null
           organization_id?: string
+          planned_for?: string | null
           platform?: Database["public"]["Enums"]["social_platform"] | null
           status?: Database["public"]["Enums"]["idea_status"]
           title?: string

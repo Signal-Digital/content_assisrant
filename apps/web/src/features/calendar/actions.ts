@@ -5,7 +5,10 @@ import { z } from "zod";
 import { canEditOrganization, requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/logger";
-import { isDayKey, scheduledValue } from "./dates";
+import type { PlanRequest } from "@content-assistant/ai";
+import { runGeneration } from "@/features/generator/orchestrate";
+import { dayKeyOf, dayLabel, isDayKey, monthLabel, monthParam, parseMonth, planCount, plannableDays, scheduledValue } from "./dates";
+import { occasionsBetween } from "./occasions";
 
 export type CalendarState = { ok?: boolean; error?: string; success?: string };
 
@@ -90,4 +93,86 @@ export async function setWeeklyGoalAction(_prev: CalendarState, formData: FormDa
   }
   refresh();
   return { ok: true, success: goal ? `Objectif enregistré : ${goal} publication${goal > 1 ? "s" : ""} par semaine.` : "Objectif retiré." };
+}
+
+const planSchema = z.object({
+  idempotency_key: z.uuid({ message: "Formulaire expiré, rechargez la page." }),
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  notes: z
+    .string()
+    .trim()
+    .max(800, "800 caractères maximum.")
+    .optional()
+    .transform((v) => (v ? v : null)),
+});
+
+export type PlanState = { error?: string; success?: string; nextKey?: string };
+
+/**
+ * « Brio, planifie mon mois » : l'IA propose des idées datées (opération « plan.generate »,
+ * coût lu en base), enregistrées comme idées et placées dans le calendrier.
+ */
+export async function planMonthAction(_prev: PlanState, formData: FormData): Promise<PlanState> {
+  const done = (s: Omit<PlanState, "nextKey">): PlanState => ({ ...s, nextKey: crypto.randomUUID() });
+  const user = await requireUser();
+  const parsed = planSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return done({ error: parsed.error.issues[0]?.message ?? "Demande invalide." });
+  const { idempotency_key, notes } = parsed.data;
+
+  const today = dayKeyOf(new Date());
+  const month = parseMonth(parsed.data.month, today);
+  const days = plannableDays(month, today);
+  if (days.length === 0) return done({ error: "Ce mois est terminé : choisissez un mois à venir." });
+
+  const supabase = await createClient();
+  const { data: brand } = await supabase
+    .from("brand_profiles")
+    .select("posts_per_week")
+    .eq("organization_id", user.organization.id)
+    .maybeSingle();
+  const count = planCount(days.length, brand?.posts_per_week ?? null);
+
+  const req: PlanRequest = {
+    monthLabel: monthLabel(month).toLowerCase(),
+    days: days.map((d) => ({ key: d, label: dayLabel(d).toLowerCase() })),
+    count,
+    occasions: occasionsBetween(days[0]!, days.at(-1)!).map((o) => ({ key: o.key, label: `${o.label}, ${dayLabel(o.key).toLowerCase()}` })),
+    notes,
+  };
+
+  const outcome = await runGeneration({
+    user,
+    operationKey: "plan.generate",
+    idempotencyKey: idempotency_key,
+    request: { month: monthParam(month), count, notes },
+    generate: ({ text, brand: b, settings }) => text().generatePlan(b!, req, settings),
+    persist: async (admin, generationId, items) => {
+      const { data, error } = await admin
+        .from("content_ideas")
+        .insert(
+          items.map((i) => ({
+            organization_id: user.organization.id,
+            created_by: user.id,
+            title: i.title,
+            description: i.occasion ? `${i.description}\n\nTemps fort : ${i.occasion}.` : i.description,
+            platform: i.platform,
+            format: i.format,
+            objective: i.objective,
+            hook: i.hook,
+            creation_tip: i.creation_tip,
+            planned_for: i.date,
+            generation_batch_id: generationId,
+          })),
+        )
+        .select("id");
+      if (error) throw error;
+      return { idea_ids: (data ?? []).map((r) => r.id) };
+    },
+  });
+
+  if (!outcome.ok) return done({ error: outcome.message });
+  const n = ((outcome.result.idea_ids as string[] | undefined) ?? []).length;
+  refresh();
+  revalidatePath("/idees");
+  return done({ success: `${n} publication${n > 1 ? "s" : ""} prévue${n > 1 ? "s" : ""} dans votre calendrier. Cliquez sur l'une d'elles pour la rédiger.` });
 }

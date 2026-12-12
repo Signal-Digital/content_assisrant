@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, calendarDayOf, dayKeyOf, isDayKey, monthGrid, monthLabel, parseMonth, scheduledValue, shiftMonth, weekOf } from "../dates";
+import { planCount, plannableDays, addDays, calendarDayOf, dayKeyOf, isDayKey, monthGrid, monthLabel, parseMonth, scheduledValue, shiftMonth, weekOf } from "../dates";
 
 describe("dates du calendrier", () => {
   it("donne le jour à l'heure de Paris", () => {
@@ -38,5 +38,23 @@ describe("dates du calendrier", () => {
     expect(calendarDayOf({ scheduled_for: scheduledValue("2026-12-20"), published_at: null })).toBe("2026-12-20");
     expect(calendarDayOf({ scheduled_for: null, published_at: "2026-12-10T08:00:00Z" })).toBe("2026-12-10");
     expect(calendarDayOf({ scheduled_for: null, published_at: null })).toBeNull();
+  });
+});
+
+describe("plan du mois", () => {
+  it("ne propose que les jours à venir du mois", () => {
+    const days = plannableDays({ year: 2026, month: 12 }, "2026-12-12");
+    expect(days[0]).toBe("2026-12-13");
+    expect(days.at(-1)).toBe("2026-12-31");
+    expect(plannableDays({ year: 2026, month: 11 }, "2026-12-12")).toEqual([]);
+    expect(plannableDays({ year: 2027, month: 1 }, "2026-12-12")).toHaveLength(31);
+  });
+
+  it("calcule le nombre de publications selon l'objectif", () => {
+    expect(planCount(31, 3)).toBe(13);
+    expect(planCount(19, null)).toBe(8);
+    expect(planCount(2, 1)).toBe(2);
+    expect(planCount(31, 14)).toBe(20);
+    expect(planCount(0, 3)).toBe(0);
   });
 });

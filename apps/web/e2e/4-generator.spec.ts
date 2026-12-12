@@ -185,6 +185,47 @@ test.describe.serial("Générateur de contenus", () => {
     await expect(page.getByTestId("date-prevue")).toHaveCount(0);
   });
 
+  test("« Brio, planifie mon mois » place des idées datées, puis une idée devient une publication planifiée", async ({ page }) => {
+    await grantCredits(gaston, 8, "e2e-plan-mois");
+    await sql(`update public.ai_generations set created_at = created_at - interval '2 minutes'
+      where organization_id = (select o.id from public.organizations o join auth.users u on u.id = o.created_by
+        where u.email = '${gaston}')`);
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const [y, m] = [Number(today.slice(0, 4)), Number(today.slice(5, 7))];
+    const next = m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 };
+    const param = `${next.y}-${String(next.m).padStart(2, "0")}`;
+    const daysInMonth = new Date(Date.UTC(next.y, next.m, 0)).getUTCDate();
+    const expected = Math.max(2, Math.min(20, Math.round((3 * daysInMonth) / 7))); // objectif : 3 par semaine
+
+    await loginAndWait(page, "gaston");
+    await page.goto(`/calendrier?mois=${param}`);
+    await expect(page.getByTestId("form-plan")).toContainText(`${expected} publications`);
+    await expect(page.getByTestId("cout-plan")).toContainText("Coût : 5 crédits");
+    await page.getByLabel("Vos temps forts du mois (facultatif)").fill("Portes ouvertes le samedi 9");
+    await page.getByTestId("form-plan").getByRole("button", { name: /^Planifier/ }).click();
+    await expect(page.getByText(`${expected} publications prévues dans votre calendrier`)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("grille-mois").getByTestId("calendrier-idee")).toHaveCount(expected);
+    const s1 = await generatorState(gaston);
+    expect(s1).toMatchObject({ balance: 3, reserved: 0 });
+
+    // Rédiger la première idée prévue : la publication garde la date du calendrier.
+    const chip = page.getByTestId("grille-mois").getByTestId("calendrier-idee").first();
+    const day = await chip.locator("xpath=ancestor::*[@data-day][1]").getAttribute("data-day");
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`/redaction\\?idee=[0-9a-f-]{36}&date=${day}`));
+    await expect(page.getByTestId("date-prevue")).toBeVisible();
+    await expect(page.getByLabel("Sujet de la publication")).toHaveValue(/Plan test 1/);
+    await page.getByRole("button", { name: "Rédiger la publication" }).click();
+    await page.waitForURL(/\/redaction\/[0-9a-f-]{36}\?nouveau=1/, { timeout: 20_000 });
+    await expect(page.getByTestId("planification")).toContainText("Prévue le");
+
+    await page.goto(`/calendrier?mois=${param}`);
+    const cell = page.getByTestId("grille-mois").locator(`[data-day="${day}"]`);
+    await expect(cell.getByTestId("calendrier-publication")).toHaveCount(1);
+    await expect(page.getByTestId("grille-mois").getByTestId("calendrier-idee")).toHaveCount(expected - 1);
+    expect(await generatorState(gaston)).toMatchObject({ balance: 0, reserved: 0 });
+  });
+
   test("une autre entreprise ne peut pas ouvrir la publication", async ({ page }) => {
     const id = await latestPostId(gaston);
     expect(id).toBeTruthy();

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
+import { Check, Lightbulb, Plus } from "lucide-react";
 import { socialPlatformLabels, type SocialPlatform } from "@content-assistant/shared";
 import { cn } from "@/lib/utils";
 import { dayLabel, type Month } from "../dates";
-import type { CalendarPost } from "../queries";
+import type { CalendarPost, PlannedIdea } from "../queries";
 
 const PLATFORM_DOT: Record<string, string> = {
   instagram: "bg-pink-500",
@@ -40,8 +40,40 @@ function PostChip({ post }: { post: CalendarPost }) {
   );
 }
 
+function IdeaChip({ idea }: { idea: PlannedIdea }) {
+  const platform = idea.platform ? (socialPlatformLabels[idea.platform as SocialPlatform] ?? idea.platform) : null;
+  return (
+    <Link
+      href={`/redaction?idee=${idea.id}&date=${idea.planned_for}`}
+      className="block rounded-md border border-dashed border-turquoise/70 bg-background px-1.5 py-1 text-xs leading-tight text-muted-foreground hover:text-foreground hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring"
+      title={`Idée à rédiger : ${idea.title}${platform ? ` · ${platform}` : ""}`}
+      data-testid="calendrier-idee"
+    >
+      <span className="flex items-center gap-1">
+        <Lightbulb className="size-3 shrink-0 text-turquoise-strong" aria-hidden />
+        {idea.platform && <span className={cn("size-2 shrink-0 rounded-full", PLATFORM_DOT[idea.platform] ?? "bg-muted-foreground")} aria-hidden />}
+        <span className="sr-only">Idée à rédiger{platform ? `, ${platform}` : ""} : </span>
+        <span className="line-clamp-2">{idea.title}</span>
+      </span>
+    </Link>
+  );
+}
+
 /** Vue du mois : grille sur ordinateur, liste des jours sur téléphone. */
-export function MonthView({ month, grid, byDay, today }: { month: Month; grid: string[][]; byDay: Map<string, CalendarPost[]>; today: string }) {
+export function MonthView({
+  month,
+  grid,
+  byDay,
+  ideasByDay,
+  today,
+}: {
+  month: Month;
+  grid: string[][];
+  byDay: Map<string, CalendarPost[]>;
+  ideasByDay: Map<string, PlannedIdea[]>;
+  today: string;
+}) {
+  const count = (d: string) => (byDay.get(d)?.length ?? 0) + (ideasByDay.get(d)?.length ?? 0);
   const prefix = `${month.year}-${String(month.month).padStart(2, "0")}`;
   const monthDays = grid.flat().filter((d) => d.startsWith(prefix));
 
@@ -90,6 +122,9 @@ export function MonthView({ month, grid, byDay, today }: { month: Month; grid: s
                 {posts.map((p) => (
                   <PostChip key={p.id} post={p} />
                 ))}
+                {(ideasByDay.get(day) ?? []).map((i) => (
+                  <IdeaChip key={i.id} idea={i} />
+                ))}
               </div>
             );
           })}
@@ -99,7 +134,7 @@ export function MonthView({ month, grid, byDay, today }: { month: Month; grid: s
       {/* Téléphone : uniquement les jours qui ont des publications, et aujourd'hui */}
       <ol className="space-y-3 md:hidden" data-testid="liste-mois">
         {monthDays
-          .filter((d) => (byDay.get(d)?.length ?? 0) > 0 || d === today)
+          .filter((d) => count(d) > 0 || d === today)
           .map((day) => (
             <li key={day} className="rounded-xl border bg-card p-3">
               <div className="mb-2 flex items-center justify-between">
@@ -117,7 +152,10 @@ export function MonthView({ month, grid, byDay, today }: { month: Month; grid: s
                 {(byDay.get(day) ?? []).map((p) => (
                   <PostChip key={p.id} post={p} />
                 ))}
-                {(byDay.get(day)?.length ?? 0) === 0 && <p className="text-xs text-muted-foreground">Rien de prévu.</p>}
+                {(ideasByDay.get(day) ?? []).map((i) => (
+                  <IdeaChip key={i.id} idea={i} />
+                ))}
+                {count(day) === 0 && <p className="text-xs text-muted-foreground">Rien de prévu.</p>}
               </div>
             </li>
           ))}
@@ -130,6 +168,9 @@ export function MonthView({ month, grid, byDay, today }: { month: Month; grid: s
             {socialPlatformLabels[p as SocialPlatform]}
           </li>
         ))}
+        <li className="flex items-center gap-1.5">
+          <Lightbulb className="size-3 text-turquoise-strong" aria-hidden /> Idée à rédiger
+        </li>
         <li className="flex items-center gap-1.5">
           <span className="size-3 rounded-sm border border-dashed border-muted-foreground/40 bg-muted/40" aria-hidden /> Brouillon
         </li>

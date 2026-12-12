@@ -93,3 +93,17 @@ export function calendarDayOf(p: { scheduled_for: string | null; published_at: s
   const ref = p.scheduled_for ?? p.published_at;
   return ref ? dayKeyOf(ref) : null;
 }
+
+/** Jours encore planifiables d'un mois : à partir de demain pour le mois en cours. */
+export function plannableDays(m: Month, today: string): string[] {
+  const prefix = monthParam(m);
+  return monthGrid(m)
+    .flat()
+    .filter((d) => d.startsWith(prefix) && d > today);
+}
+
+/** Nombre de publications à prévoir : objectif hebdomadaire (3 par défaut) au prorata des jours restants. */
+export function planCount(days: number, goal: number | null): number {
+  if (days <= 0) return 0;
+  return Math.max(2, Math.min(20, Math.round(((goal ?? 3) * days) / 7)));
+}

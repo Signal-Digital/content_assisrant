@@ -13,6 +13,7 @@ import { quoteFr } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateIdeaAction } from "../actions";
+import { dayLabel } from "@/features/calendar/dates";
 import type { Idea } from "../queries";
 
 function IdeaButton({ id, op, label, children }: { id: string; op: string; label: string; children: React.ReactNode }) {
@@ -39,6 +40,11 @@ export function IdeaCard({ idea }: { idea: Idea }) {
             <Badge variant="secondary">{marketingGoalLabels[idea.objective as MarketingGoal]}</Badge>
           )}
           {idea.status === "used" && <Badge variant="outline">Déjà rédigée</Badge>}
+          {idea.planned_for && idea.status !== "used" && (
+            <Badge variant="outline" className="border-turquoise text-turquoise-strong">
+              📅 Prévue le {dayLabel(idea.planned_for).toLowerCase()}
+            </Badge>
+          )}
         </div>
         <CardTitle className="text-base leading-snug">{idea.title}</CardTitle>
       </CardHeader>
@@ -56,7 +62,7 @@ export function IdeaCard({ idea }: { idea: Idea }) {
       </CardContent>
       <CardFooter className="flex flex-wrap items-center justify-between gap-2">
         <Button asChild size="sm">
-          <Link href={`/redaction?idee=${idea.id}`}>
+          <Link href={`/redaction?idee=${idea.id}${idea.planned_for ? `&date=${idea.planned_for}` : ""}`}>
             <PenLine aria-hidden /> Rédiger cette idée
           </Link>
         </Button>

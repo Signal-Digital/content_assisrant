@@ -48,7 +48,8 @@ export type OperationKey =
   | "image.upscale"
   | "image.edit"
   | "image.generate"
-  | "video.transcribe";
+  | "video.transcribe"
+  | "plan.generate";
 
 /** Ce que l'appelant reçoit pour produire le contenu (fournisseurs créés à la demande). */
 export type GenerateContext = {

@@ -1,9 +1,9 @@
-import type { BrandContext, IdeasRequest, PostRequest } from "./prompts";
+import type { BrandContext, IdeasRequest, PlanRequest, PostRequest } from "./prompts";
 import { PROMPT_VERSION } from "./prompts";
 import { AiError } from "./errors";
 import { IDEAS_PER_GENERATION } from "./schemas";
 import type { Generated, ModelSettings, TextProvider } from "./provider";
-import type { IdeaOutput, PostOutput } from "./schemas";
+import type { IdeaOutput, PlanItem, PostOutput } from "./schemas";
 
 /**
  * FOURNISSEUR DE TEST — n'appelle aucune IA et renvoie des textes fixes.
@@ -54,5 +54,24 @@ export class FakeProvider implements TextProvider {
       promptVersion: PROMPT_VERSION,
       provider: this.name,
     };
+  }
+
+  async generatePlan(brand: BrandContext, req: PlanRequest, settings: ModelSettings): Promise<Generated<PlanItem[]>> {
+    await this.wait();
+    if (req.notes?.includes("[échec]")) throw new AiError("unavailable", "panne simulée");
+    const step = Math.max(1, Math.floor(req.days.length / req.count));
+    const networks = brand.social_networks.length ? brand.social_networks : ["instagram"];
+    const data = Array.from({ length: Math.min(req.count, req.days.length) }, (_, i) => ({
+      date: req.days[Math.min(i * step, req.days.length - 1)]!.key,
+      title: `Plan test ${i + 1}`,
+      description: "Idée de test du plan, produite sans IA.",
+      platform: networks[i % networks.length] as PlanItem["platform"],
+      format: "post_image" as const,
+      objective: "visibility" as const,
+      hook: `Accroche du plan ${i + 1}`,
+      creation_tip: "Conseil de test.",
+      occasion: i === 0 && req.occasions[0] ? req.occasions[0].label : "",
+    }));
+    return { data, usage: this.usage(settings), promptVersion: PROMPT_VERSION, provider: this.name };
   }
 }

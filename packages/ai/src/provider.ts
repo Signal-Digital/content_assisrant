@@ -5,19 +5,24 @@ import { AiError } from "./errors";
 import {
   brandBlock,
   ideasUserPrompt,
+  planUserPrompt,
   postUserPrompt,
   PROMPT_VERSION,
   SYSTEM_PROMPT,
   type BrandContext,
   type IdeasRequest,
+  type PlanRequest,
   type PostRequest,
 } from "./prompts";
 import {
   ideasOutputSchema,
   normalizeIdeas,
+  normalizePlan,
   normalizePost,
+  planOutputSchema,
   postOutputSchema,
   type IdeaOutput,
+  type PlanItem,
   type PostOutput,
 } from "./schemas";
 
@@ -42,6 +47,7 @@ export interface TextProvider {
   readonly name: string;
   generateIdeas(brand: BrandContext, req: IdeasRequest, settings: ModelSettings): Promise<Generated<IdeaOutput[]>>;
   generatePost(brand: BrandContext, req: PostRequest, settings: ModelSettings): Promise<Generated<PostOutput>>;
+  generatePlan(brand: BrandContext, req: PlanRequest, settings: ModelSettings): Promise<Generated<PlanItem[]>>;
 }
 
 /** Fournisseur réel : API Claude d'Anthropic. */
@@ -109,6 +115,13 @@ export class AnthropicProvider implements TextProvider {
     const post = normalizePost(parsed);
     if (!post.body || post.hooks.length === 0) throw new AiError("invalid_output", "publication vide");
     return { data: post, usage, promptVersion: PROMPT_VERSION, provider: this.name };
+  }
+
+  async generatePlan(brand: BrandContext, req: PlanRequest, settings: ModelSettings) {
+    const { parsed, usage } = await this.call(brand, planUserPrompt(req, brand.social_networks), planOutputSchema, settings);
+    const items = normalizePlan(parsed, new Set(req.days.map((d) => d.key)), req.count);
+    if (items.length === 0) throw new AiError("invalid_output", "plan vide");
+    return { data: items, usage, promptVersion: PROMPT_VERSION, provider: this.name };
   }
 }
 

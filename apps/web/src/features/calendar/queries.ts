@@ -2,6 +2,8 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, calendarDayOf, dayKeyOf, monthGrid, weekOf, type Month } from "./dates";
 
+export type PlannedIdea = { id: string; title: string; platform: string | null; planned_for: string };
+
 export type CalendarPost = {
   id: string;
   title: string;
@@ -23,7 +25,7 @@ export async function getCalendarMonth(organizationId: string, month: Month) {
   const first = grid[0]![0]!;
   const last = grid.at(-1)![6]!;
   const supabase = await createClient();
-  const [planned, published, unplanned] = await Promise.all([
+  const [planned, published, unplanned, ideas] = await Promise.all([
     supabase
       .from("posts")
       .select(FIELDS)
@@ -49,8 +51,24 @@ export async function getCalendarMonth(organizationId: string, month: Month) {
       .is("published_at", null)
       .order("updated_at", { ascending: false })
       .limit(20),
+    supabase
+      .from("content_ideas")
+      .select("id, title, platform, planned_for")
+      .eq("organization_id", organizationId)
+      .is("deleted_at", null)
+      .in("status", ["new", "saved"])
+      .gte("planned_for", first)
+      .lte("planned_for", last)
+      .order("created_at"),
   ]);
-  for (const r of [planned, published, unplanned]) if (r.error) throw r.error;
+  for (const r of [planned, published, unplanned, ideas]) if (r.error) throw r.error;
+
+  const ideasByDay = new Map<string, PlannedIdea[]>();
+  for (const i of ideas.data ?? []) {
+    if (!i.planned_for) continue;
+    const idea = { ...i, planned_for: i.planned_for };
+    ideasByDay.set(i.planned_for, [...(ideasByDay.get(i.planned_for) ?? []), idea]);
+  }
 
   const byDay = new Map<string, CalendarPost[]>();
   for (const p of [...(planned.data ?? []), ...(published.data ?? [])]) {
@@ -58,7 +76,7 @@ export async function getCalendarMonth(organizationId: string, month: Month) {
     if (!day || day < first || day > last) continue;
     byDay.set(day, [...(byDay.get(day) ?? []), p]);
   }
-  return { grid, byDay, unplanned: unplanned.data ?? [] };
+  return { grid, byDay, ideasByDay, unplanned: unplanned.data ?? [] };
 }
 
 /** Avancement de la semaine en cours (heure de Paris) par rapport à l'objectif de l'entreprise. */
@@ -66,7 +84,7 @@ export async function getWeekProgress(organizationId: string, now = new Date()) 
   const today = dayKeyOf(now);
   const week = weekOf(today);
   const supabase = await createClient();
-  const [posts, brand] = await Promise.all([
+  const [posts, brand, ideas] = await Promise.all([
     supabase
       .from("posts")
       .select("id, scheduled_for, published_at")
@@ -76,6 +94,14 @@ export async function getWeekProgress(organizationId: string, now = new Date()) 
         `and(scheduled_for.gte.${from(week.start)},scheduled_for.lt.${to(week.end)}),and(published_at.gte.${from(week.start)},published_at.lt.${to(week.end)})`,
       ),
     supabase.from("brand_profiles").select("posts_per_week").eq("organization_id", organizationId).maybeSingle(),
+    supabase
+      .from("content_ideas")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", organizationId)
+      .is("deleted_at", null)
+      .in("status", ["new", "saved"])
+      .gte("planned_for", week.start)
+      .lte("planned_for", week.end),
   ]);
   if (posts.error) throw posts.error;
   const inWeek = (posts.data ?? []).filter((p) => {
@@ -86,7 +112,8 @@ export async function getWeekProgress(organizationId: string, now = new Date()) 
     today,
     week,
     goal: brand.data?.posts_per_week ?? null,
-    planned: inWeek.length,
+    /** Publications datées cette semaine, y compris les idées du plan pas encore rédigées. */
+    planned: inWeek.length + (ideas.count ?? 0),
     published: inWeek.filter((p) => p.published_at).length,
   };
 }

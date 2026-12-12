@@ -8,6 +8,8 @@ import {
   ideasUserPrompt,
   normalizePost,
   postUserPrompt,
+  planUserPrompt,
+  normalizePlan,
   IMAGE_DESCRIPTION_RULE,
   toAiError,
   type BrandContext,
@@ -148,5 +150,62 @@ describe("toAiError", () => {
     expect(toAiError(new Anthropic.AuthenticationError(401, {}, "clé", headers)).code).toBe("auth");
     expect(toAiError(new Anthropic.InternalServerError(529, {}, "surcharge", headers)).code).toBe("overloaded");
     expect(toAiError(new Error("x")).code).toBe("unavailable");
+  });
+});
+
+describe("plan du mois", () => {
+  const item = (date: string, platform: "instagram" | "linkedin", title = "Idée") => ({
+    date,
+    platform,
+    title,
+    description: " D ",
+    format: "post_image" as const,
+    objective: "visibility" as const,
+    hook: "H",
+    creation_tip: "C",
+    occasion: "",
+  });
+
+  it("garde uniquement les jours proposés, une publication par jour et par réseau, dans l'ordre", () => {
+    const out = normalizePlan(
+      {
+        items: [
+          item("2026-12-20", "instagram", "B"),
+          item("2026-12-14", "instagram", "A"),
+          item("2026-12-14", "instagram", "doublon"),
+          item("2026-12-14", "linkedin", "A2"),
+          item("2027-01-03", "instagram", "hors période"),
+          item("2026-12-21", "instagram", "  "),
+        ],
+      },
+      new Set(["2026-12-14", "2026-12-20", "2026-12-21"]),
+      10,
+    );
+    expect(out.map((i) => i.title)).toEqual(["A", "A2", "B"]);
+    expect(out[0]!.description).toBe("D");
+  });
+
+  it("plafonne le nombre de publications", () => {
+    const days = new Set(["2026-12-14", "2026-12-15", "2026-12-16"]);
+    const out = normalizePlan({ items: [...days].map((d) => item(d, "instagram")) }, days, 2);
+    expect(out).toHaveLength(2);
+  });
+
+  it("la demande liste les jours, les temps forts et encadre les notes de l'entreprise", () => {
+    const p = planUserPrompt(
+      {
+        monthLabel: "décembre 2026",
+        days: [{ key: "2026-12-14", label: "lundi 14 décembre" }],
+        count: 4,
+        occasions: [{ key: "2026-12-25", label: "Noël" }],
+        notes: "Portes ouvertes le 19",
+      },
+      ["instagram"],
+    );
+    expect(p).toContain("exactement 4 publications");
+    expect(p).toContain("- lundi 14 décembre (2026-12-14)");
+    expect(p).toContain("- Noël (2026-12-25)");
+    expect(p).toContain("<temps_forts_entreprise>");
+    expect(p).toContain("N'inventez aucun événement");
   });
 });

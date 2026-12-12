@@ -14,7 +14,7 @@ export async function getGeneratorContext(organizationId: string) {
     supabase
       .from("credit_operation_costs")
       .select("operation_key, credits, is_active")
-      .in("operation_key", ["ideas.generate", "post.generate", "image.generate"]),
+      .in("operation_key", ["ideas.generate", "post.generate", "image.generate", "plan.generate"]),
     supabase
       .from("brand_profiles")
       .select("business_name, sector, description, social_networks")
@@ -30,6 +30,7 @@ export async function getGeneratorContext(organizationId: string) {
     ideasCost: cost("ideas.generate"),
     postCost: cost("post.generate"),
     imageCost: cost("image.generate"),
+    planCost: cost("plan.generate"),
     profileReady: !!brand.data?.business_name && !!(brand.data.sector || brand.data.description),
     networks: brand.data?.social_networks ?? [],
   };

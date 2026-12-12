@@ -64,3 +64,42 @@ export function normalizePost(out: PostOutput): PostOutput {
     image_description: (out.image_description ?? "").trim().replace(/\s+/g, " ").slice(0, 600),
   };
 }
+
+/** Une publication du plan du mois : une idée complète, datée. */
+export const planItemSchema = ideaSchema.extend({
+  date: z.string().describe("Jour choisi, au format AAAA-MM-JJ, uniquement parmi les jours proposés"),
+  occasion: z.string().describe("Temps fort ou événement utilisé pour cette publication, ou chaîne vide"),
+});
+
+export const planOutputSchema = z.object({
+  items: z.array(planItemSchema).describe("Les publications du mois, dans l'ordre chronologique"),
+});
+
+export type PlanItem = z.infer<typeof planItemSchema>;
+export type PlanOutput = z.infer<typeof planOutputSchema>;
+
+/** Contrôle métier du plan : jours autorisés uniquement, une publication par jour et par réseau, nombre plafonné. */
+export function normalizePlan(out: PlanOutput, allowedDays: ReadonlySet<string>, max: number): PlanItem[] {
+  const seen = new Set<string>();
+  const items: PlanItem[] = [];
+  for (const i of [...out.items].sort((a, b) => a.date.localeCompare(b.date))) {
+    const date = i.date.trim();
+    if (!allowedDays.has(date)) continue;
+    const slot = `${date}|${i.platform}`;
+    if (seen.has(slot)) continue;
+    const title = i.title.trim().slice(0, 200);
+    if (!title) continue;
+    seen.add(slot);
+    items.push({
+      ...i,
+      date,
+      title,
+      description: i.description.trim().slice(0, 3000),
+      hook: i.hook.trim().slice(0, 500),
+      creation_tip: i.creation_tip.trim().slice(0, 2000),
+      occasion: i.occasion.trim().slice(0, 200),
+    });
+    if (items.length >= max) break;
+  }
+  return items;
+}
